@@ -1,0 +1,4 @@
+# Preserve byte-identical upstream distributions, including original whitespace.
+vendor/* -text linguist-vendored
+vendor/*.mjs whitespace=-blank-at-eol
+vendor/*.wasm binary

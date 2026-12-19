@@ -46,7 +46,7 @@ button:enabled:hover { color: var(--accent); background: var(--tint); border-col
 #retry { border: 0; color: var(--accent); padding: 5px; font-weight: 500; }
 #video { margin-top: 18px; }
 #part { font-size: 13px; margin-top: 4px; }
-#part:empty, #summary-status:empty { display: none; }
+#part:empty, #detail:empty { display: none; }
 #meta, #part, #note, time, #status, #summary-status { color: var(--muted); }
 #meta, #status, time { font-variant-numeric: tabular-nums; }
 #meta { font-size: 12px; margin-top: 6px; }
@@ -79,7 +79,17 @@ footer button { flex: 1; }
 @keyframes spin { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { #summarize[aria-busy="true"]::before { animation: none; } }
 #note { margin: 8px 0; text-align: center; font-size: 12px; }
-#summary-status { margin-top: 10px; font-size: 13px; }
+#task { margin: 12px 0; padding: 11px 12px; border-radius: 9px; background: var(--soft); }
+.task-line, #cache { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#summary-status { color: var(--accent); font: 600 13px/1.55 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#detail, #cache { font-size: 12px; color: var(--muted); }
+#detail { margin-top: 5px; white-space: pre-wrap; }
+#progress { width: 100%; height: 7px; display: block; margin-top: 8px; accent-color: var(--accent); }
+#cancel, #clear { flex: none; line-height: 20px; padding: 3px 6px; font-size: 12px; }
+#cancel { color: var(--error); }
+#cache { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 10px; }
+#clear { border-color: transparent; color: var(--muted); }
+#clear:enabled:hover { color: var(--error); background: var(--soft); }
 .idea { margin-top: 14px; padding: 14px; border-radius: 10px; background: var(--tint); }
 .idea h2 { color: var(--accent); font-size: 13px; }
 #summary p { margin-top: 7px; line-height: 1.75; }
