@@ -1,69 +1,82 @@
-# B 站 AI 字幕导出
+# B 站字幕与总结
 
-Chrome Manifest V3 扩展。打开弹窗时自动读取当前分 P 已有的 AI 字幕，可分别导出 UTF-8 JSON 和 TXT。无需构建、API 密钥或第三方依赖。只做信息获取，不下载音视频，不调用大模型。
+在 Chrome 侧边栏读取 Bilibili 视频的 AI 字幕，导出带时间戳的文字稿，或用 DeepSeek Harness 生成分节总结。读到想核对的观点时，点击引用时间，播放器就会跳到对应的那句原话。
 
-## 安装和使用
+本文对应 [v1.1.0](https://github.com/motilex/ai_podcast/tree/v1.1.0)。如果只想导出字幕，安装扩展即可。
 
-1. 用 Chrome 106 或更高版本打开 `chrome://extensions/`，开启「开发者模式」。
-2. 点击「加载已解压的扩展程序」，选择含 `manifest.json` 的 [extension](./extension/) 目录。如果使用扩展 ZIP，请先解压。
-3. 打开[示例访谈](https://www.bilibili.com/video/BV1A4iXBGEnM/)或其他普通视频，选定分 P，等待页面加载完成。点击工具栏里的「B 站 AI 字幕导出」。
-4. 确认标题、BV 号、分 P、时长、条数与首条预览，点击「导出 JSON」或「导出 TXT」。文件名为 `BV号-P序号.json` 或 `.txt`。切换分 P 后重新打开弹窗即可。
+| 想做什么 | 需要准备什么 |
+| --- | --- |
+| 预览字幕，导出 TXT 或 JSON | Chrome 116 及以上。直接加载扩展，无需构建 |
+| 生成总结，点击引用回看原片 | 另需 macOS、DeepSeek Harness 桌面版和 Python 3.14 及以上版本 |
 
-如果提示登录，在同一浏览器正常登录 B 站并刷新视频页即可，无需复制 Cookie。若页面尚未加载完或站点访问受限，请待加载完成并确认扩展可访问当前页，再重新打开弹窗。
+> [!IMPORTANT]
+> **导出字幕不调用模型。** 点击「总结视频」后，本机程序会先检查缓存。需要生成新总结时，它会把视频信息和当前分 P 的完整字幕发送给 DeepSeek，可能产生费用。
 
-## 模块和数据
+## 先导出一份字幕
 
-- [tab.js](./extension/tab.js) 用 [activeTab 和 scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting) 在当前页的隔离环境中请求数据。浏览器向 B 站 API 附带当前会话。字幕文件仅从 `aisubtitle.hdslb.com` 通过 HTTPS 获取，禁用凭据和重定向。扩展不读取或保存 Cookie，不导出临时签名地址，不上传到第三方。
-- [bilibili.js](./extension/lib/bilibili.js) 从 `/video/BV…` 或 `/video/av…` 解析视频及 `?p=`（默认 P1）。用 `/x/web-interface/view` 获取标题、BV 号和分 P 列表，按 `page` 确定 `cid` 和当前分 P 时长。通过 `/x/v2/dm/view` 获取字幕列表，空列表才用 `/x/player/wbi/v2` 复核。接口要求登录或拒绝访问时停止。
-- 依据 [B 站字幕类型字段](https://protodoc.io/10miaomiao/bilimiao2/bilibili.community.service.dm.v1)及语言标签排除人工、自动翻译和锁定轨。多个原语言 AI 轨可用时优先 `ai-zh`。核对返回的视频标识及可识别的字幕路径，下载前再检查当前标签页和分 P。
-- [subtitles.js](./extension/lib/subtitles.js) 将 `body[].from/to/content` 转为 `start/end/text`，按开始时间稳定排序，从 1 编号。同起点保留原顺序，保留空白、换行和重复项。时间或文本损坏时报告原条目位置并停止，避免静默丢行。
+1. 在仓库首页选择 **Code → Download ZIP** 并解压，或用 Git 克隆仓库。请保留本地目录，Chrome 会从这里加载扩展。
+2. 在 Chrome 地址栏打开 `chrome://extensions/`，开启「开发者模式」。
+3. 点击「加载已解压的扩展程序」，选择仓库里的 [`extension/`](./extension/) 目录。该目录直接包含 [`manifest.json`](./extension/manifest.json)。
+4. 打开[示例访谈](https://www.bilibili.com/video/BV1A4iXBGEnM/)或其他有 AI 字幕的普通视频。选好分 P，点击工具栏中的「B 站字幕与总结」。
+5. 在侧边栏核对标题、分 P 和首条字幕，点击「导出 TXT」或「导出 JSON」。
 
-JSON 顶层含 `title`、`bvid`、`url`、`duration`、`part`、`language` 和 `subtitles`。`url` 仅保留规范的视频地址和必要的分 P 参数。`part` 包含 `page`、`total`、`title` 和 `cid`。`duration`、`start`、`end` 都以秒计，JSON 保留原始数值。TXT 时间四舍五入到毫秒。下行为实测 3D 打印视频的首条字幕。
+文件按 `BV号-P序号` 命名。以[多分 P 视频的第 2 集](https://www.bilibili.com/video/BV1qW4y1a7fU/?p=2)为例，导出文件为 `BV1qW4y1a7fU-P2.txt` 或 `BV1qW4y1a7fU-P2.json`。
 
-```text
-[00:00:00.120 - 00:00:02.040] 3D打印是我们公司非常喜欢的一个品类
-```
+- **TXT** 适合阅读和做笔记。每条字幕都有起止时间，精确到毫秒。
+- **JSON** 适合后续处理。文件包含视频信息和 `subtitles` 数组。每条字幕保留编号 `id`、开始秒数 `start`、结束秒数 `end` 和原文 `text`。
 
-后续扩展可在弹窗模块中直接调用以下接口，无需依赖现有 UI。
+## 启用视频总结（可选）
 
-```js
-import { extractTab } from './tab.js';
-import { toJson, toText } from './lib/subtitles.js';
+以下步骤适用于 macOS 上的 Google Chrome。
 
-const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-const video = await extractTab(tab);
-const json = toJson(video);
-const txt = toText(video);
-```
+1. 将 DeepSeek Harness 安装到 `/Applications`，登录桌面版并初始化默认工作区。确认 `python3` 提供 `compression.zstd` 模块。
+2. 在 `chrome://extensions/` 找到「B 站字幕与总结」，复制它的 32 位扩展 ID。
+3. 在仓库根目录运行以下命令，将示例中的 32 个 `a` 替换为刚才复制的 ID。
 
-在非 Chrome 环境可调用 `extractVideo(href, { request, onVideo })`。可选的 `request(url)` 返回 `{ json }`、`{ status }` 或 `{ failure }`，`onVideo` 在元数据就绪时触发。获取失败会抛出带 `code` 和中文提示的 `SubtitleError`。
+   ```sh
+   python3 -B harness-poc/install.py aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+   ```
 
-## 实测与限制
+4. 回到视频页，等字幕加载完成后点击「总结视频」。侧边栏会显示核心观点和分节内容。将鼠标停在引用上可查看字幕原文，点击即可跳转。
 
-2026-12-19，macOS、Chrome 159 临时未登录配置、Node.js 24。下表为单次实测，扩展耗时从打开弹窗到字幕就绪，命令行耗时含获取和写入两份文件。均不含启动浏览器和加载视频页。
+安装器只授权指定的扩展 ID。更换扩展目录后请核对 ID，更新本机程序或更换 ID 后重新运行安装命令。桌面会话同步与缓存机制见 [Harness 使用说明](./harness-poc/README.md)。
 
-| 真实视频 | 分 P | 时长 | 条数 | 扩展 | 命令行 |
-| --- | --- | --- | ---: | ---: | ---: |
-| [张小珺对话张鹏](https://www.bilibili.com/video/BV1A4iXBGEnM/) | 1/1 | 02:24:53 | 4,392 | 0.51 秒 | 0.449 秒 |
-| [2026 年的 3D 打印](https://www.bilibili.com/video/BV1Y5UYzQErF/) | 1/1 | 00:12:44 | 389 | 0.26 秒 | 1.241 秒 |
-| [初识 Python](https://www.bilibili.com/video/BV1qW4y1a7fU/?p=2) | 2/164 | 00:06:56 | 149 | 0.26 秒 | 0.351 秒 |
+## 支持范围与常见问题
 
-三组 Chrome 下载文件与命令行结果逐字节一致。另行获取原始字幕后，4,930 条的原文和起止时间均通过校验。[无字幕样例](https://www.bilibili.com/video/BV1MU411S7iJ/)返回空列表，弹窗显示原因并禁用两个按钮。真实文件在本机 `exports/`，已从版本管理和扩展安装包排除。
+| 遇到的情况 | 处理方法 |
+| --- | --- |
+| 没有可用字幕 | 仅支持公开普通视频当前分 P 已有的原语言 AI 字幕。人工字幕、自动翻译、锁定字幕和画面中的硬字幕不适用。当前版本不会转录音频。 |
+| 提示需要登录或无权读取页面 | 在同一浏览器登录 B 站并刷新视频页，重新点击扩展图标，再点「重新获取」。无需复制 Cookie。 |
+| 找不到本机 Harness 或扩展未获授权 | 核对桌面应用的安装位置和扩展 ID，重新运行安装命令。字幕导出仍可使用。 |
+| 字幕过长或总结超时 | 超出单次输入上限时，程序会提示并停止发送，仍可导出文字稿。超时后先检查 Harness 会话，避免重复提交。 |
+| 总结中有疑问 | 自动字幕可能识别错专名或数字。点击对应引用回听原片，核对上下文。 |
 
-- 每次只读取公开普通视频当前选中的分 P。暂不处理番剧、直播、互动分支、付费或受限内容，也无法从画面中提取硬字幕。字幕列表为空、仅有人工或翻译轨、轨道锁定、需登录、限流和网络失败会分别提示。
-- 登录会话由浏览器自动管理，本次未使用个人账号验证登录专属场景。命令行仅用于公开样例，不复用浏览器会话。
-- B 站网页接口、字幕地址和跨域规则可能变化。单次请求超时 15 秒，实际耗时取决于网络、字幕大小和站点响应。实测视频后续可能增删或更新字幕。
+## 数据与权限
 
-## 复测
+- 读取字幕时，扩展通过 `activeTab` 和 `scripting` 访问当前视频页。浏览器负责 B 站登录会话，扩展不读取或保存 Cookie。
+- `sidePanel` 用于展示字幕和总结。`nativeMessaging` 用于把标题、BV 号、时长和字幕条目交给本机程序。请求中不含页面 URL、Cookie 或临时字幕地址。
+- 本机程序会缓存总结，Harness 会保存会话。相同输入可复用已有结果。分享问题报告前，请移除私人字幕、会话、账单和凭据。
 
-在项目根目录使用 Node.js 22+，无需安装依赖。命令行默认写到 `exports/`，不会覆盖同名文件。可在网址后指定新的输出目录。
+## 开发与验证
+
+[扩展源码](./extension/)负责字幕读取、导出和引用跳转。[本机程序](./harness-poc/)负责请求校验、模型调用和会话管理。两者使用 `com.ai_podcast.harness` 通信。
+
+在仓库根目录运行离线测试。第一条命令需要 Node.js 22 或更高版本，第二条需要支持 `compression.zstd` 的 Python。两组测试均不发送付费请求。
 
 ```sh
 node --test
-node scripts/export.mjs "https://www.bilibili.com/video/BV1A4iXBGEnM/" exports-retest
-node scripts/verify.mjs exports-retest/BV1A4iXBGEnM-P1.json
-node scripts/chrome-smoke.mjs "https://www.bilibili.com/video/BV1A4iXBGEnM/" exports-retest
-node scripts/chrome-smoke.mjs "https://www.bilibili.com/video/BV1MU411S7iJ/" --no-subtitles
+python3 -B harness-poc/test_native.py
 ```
 
-第一条只跑离线单元测试。其余命令会访问 B 站。`verify.mjs` 将同名 JSON、TXT 与新获取的原始数据比较。[Chrome 端到端测试](https://developer.chrome.com/blog/debug-extensions-puppeteer-devtools-agents)要求支持 `Extensions.triggerAction` 的 Chrome 149+，使用独立临时配置，结束后清理。可用 `CHROME_BIN` 指定浏览器可执行文件。
+命令行也可直接导出公开视频的字幕。以下命令会访问 B 站，将文件写入 `exports/`，不复用浏览器登录会话，也不会覆盖已有的同名文件。
+
+```sh
+node scripts/export.mjs "https://www.bilibili.com/video/BV1A4iXBGEnM/"
+```
+
+要核对导出内容，可用 [verify.mjs](./scripts/verify.mjs) 将 JSON 和同名 TXT 与 B 站原始字幕逐条比较。要检查侧边栏和引用跳转，可在 Chrome 149 及以上版本运行 [chrome-smoke.mjs](./scripts/chrome-smoke.mjs)。它会打开真实视频页，`--mock-summary` 会模拟本机程序的回复。
+
+```sh
+node scripts/verify.mjs exports/BV1A4iXBGEnM-P1.json
+node scripts/chrome-smoke.mjs "https://www.bilibili.com/video/BV1A4iXBGEnM/" --mock-summary
+```
