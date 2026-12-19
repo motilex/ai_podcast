@@ -7,8 +7,6 @@ import sys
 import uuid
 from pathlib import Path
 
-from local_model import local_model
-
 HERE = Path(__file__).resolve().parent
 RUNS = HERE.parent / "runs"
 DSH = Path("/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh")
@@ -52,6 +50,8 @@ def summarize(command, task, cwd, env):
 
 
 def main():
+    from local_model import local_model
+
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--transcript", type=Path, default=HERE / "sample.txt")
     ap.add_argument("--prompt", default="请用一句中文概括这段文字稿的主要内容。")
