@@ -2,13 +2,57 @@ import { extractVideo, parseVideoUrl } from './lib/bilibili.js';
 import { SubtitleError } from './lib/subtitles.js';
 import { fetchJson } from './lib/transport.js';
 
+export function samePart(firstUrl, secondUrl) {
+  try {
+    const before = parseVideoUrl(firstUrl);
+    const after = parseVideoUrl(secondUrl);
+    return before.id === after.id && before.page === after.page;
+  } catch {
+    return false;
+  }
+}
+
+function pageChanged() {
+  return new SubtitleError('PAGE_CHANGED', '视频或分 P 已切换，请重新获取字幕。');
+}
+
 export async function assertCurrent(tab) {
-  const changed = new SubtitleError('PAGE_CHANGED', '视频或分 P 已切换，请重新获取字幕。');
   const current = await chrome.tabs.get(tab.id).catch(() => null);
-  if (!current?.active || !current.url) throw changed;
-  const before = parseVideoUrl(tab.url);
-  const after = parseVideoUrl(current.url);
-  if (before.id !== after.id || before.page !== after.page) throw changed;
+  if (!current?.active || current.windowId !== tab.windowId || !samePart(tab.url, current.url)) {
+    throw pageChanged();
+  }
+}
+
+// Executed in the isolated world. Recheck the page inside the injection, since
+// a single-page navigation can happen between tabs.get and executeScript.
+function seekInPage(origin, id, page, seconds) {
+  const url = new URL(location.href);
+  const parts = url.searchParams.getAll('p');
+  if (url.origin !== origin || url.pathname.replace(/\/$/, '') !== '/video/' + id ||
+      parts.length > 1 || (parts[0] ?? '1') !== String(page)) return 'changed';
+
+  const player = document.querySelector('.bpx-player-video-wrap :is(video, bwp-video), #bilibili-player :is(video, bwp-video)')
+    ?? document.querySelector('video, bwp-video');
+  if (!player || typeof player.currentTime !== 'number' || player.readyState === 0 ||
+      seconds > player.duration) return 'unavailable';
+  player.currentTime = seconds;
+  return 'ok';
+}
+
+export async function seekTab(tab, seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) {
+    throw new SubtitleError('BAD_TIME', '引用的字幕时间无效。');
+  }
+  await assertCurrent(tab);
+  const { id, page } = parseVideoUrl(tab.url);
+  const [injection] = await chrome.scripting.executeScript({
+    target: { tabId: tab.id }, world: 'ISOLATED', func: seekInPage,
+    args: [new URL(tab.url).origin, id, page, seconds],
+  }).catch(() => []);
+  if (injection?.result === 'changed') throw pageChanged();
+  if (injection?.result !== 'ok') {
+    throw new SubtitleError('SEEK_FAILED', '无法跳转，请先在当前页播放视频，待播放器就绪后重试。');
+  }
 }
 
 export async function extractTab(tab, onVideo) {
