@@ -17,3 +17,18 @@ api-key.*
 *.db
 *.db-*
 result.json
+
+# 访谈验证中可能单独导出的账号、配置、会话和阅读结果
+.credentials.yaml
+.credentials.yml
+storages/
+*.jsonl.zstd
+check.yml
+request.yml
+attach.yml
+audit.json
+before.json
+after.json
+workspace.json
+summary.md
+reading.md
