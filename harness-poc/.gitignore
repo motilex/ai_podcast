@@ -1,0 +1,19 @@
+# 模型、推理程序和每次运行的完整工作目录
+runtime/
+runs/
+*.part
+
+# 本地凭据、会话、临时配置和结果
+.dsh/
+dsh/
+sessions/
+.api_key
+.api-key
+api_key.*
+api-key.*
+*.patch.yml
+*.jsonl
+*.sqlite*
+*.db
+*.db-*
+result.json
