@@ -1,0 +1,34 @@
+# 模型、推理程序和每次运行的完整工作目录
+runtime/
+runs/
+*.part
+
+# 本地凭据、会话、临时配置和结果
+.dsh/
+dsh/
+sessions/
+.api_key
+.api-key
+api_key.*
+api-key.*
+*.patch.yml
+*.jsonl
+*.sqlite*
+*.db
+*.db-*
+result.json
+
+# 访谈验证中可能单独导出的账号、配置、会话和阅读结果
+.credentials.yaml
+.credentials.yml
+storages/
+*.jsonl.zstd
+check.yml
+request.yml
+attach.yml
+audit.json
+before.json
+after.json
+workspace.json
+summary.md
+reading.md
