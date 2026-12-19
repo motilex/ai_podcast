@@ -2,19 +2,21 @@ import { SubtitleError } from './subtitles.js';
 
 // Chrome copies this function into the tab's isolated world. Keep it self-contained.
 // Never return raw exceptions (they can contain temporary CDN URLs).
-export async function fetchJson(url) {
+export async function fetchJson(url, signal) {
   const isApi = new URL(url).origin === 'https://api.bilibili.com';
   try {
+    const timeout = AbortSignal.timeout(15000);
     const response = await fetch(url, {
       credentials: isApi ? 'include' : 'omit',
       referrerPolicy: isApi ? 'origin' : 'no-referrer',
       cache: 'no-store',
       redirect: 'error',
-      signal: AbortSignal.timeout(15000),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
     if (!response.ok) return { status: response.status };
     return { json: await response.json() };
   } catch (error) {
+    signal?.throwIfAborted();
     if (error.name === 'TimeoutError') return { failure: 'TIMEOUT' };
     if (error.name === 'SyntaxError') return { failure: 'BAD_JSON' };
     return { failure: 'NETWORK' };

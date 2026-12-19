@@ -13,11 +13,11 @@
       <svg class="brand" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 10v4m4-8v12m4-15v18m4-14v10m4-7v4"/>
       </svg>
-      视频字幕
+      视频文字稿
     </h1>
     <button id="retry" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>
-      重新获取
+      重新检查
     </button>
   </header>
   <main>
@@ -28,7 +28,7 @@
     </section>
     <p id="status" role="status" aria-live="polite">正在识别当前视频…</p>
     <details id="preview" hidden open>
-      <summary>首条字幕 <time></time></summary>
+      <summary>原文预览 <time></time></summary>
       <blockquote></blockquote>
     </details>
     <footer>
@@ -47,8 +47,15 @@
       </svg>
       <span>总结视频</span>
     </button>
-    <p id="note">点击后将当前分 P 的字幕发送给本机 Harness</p>
-    <p id="summary-status" role="status" aria-live="polite"></p>
+    <p id="note">优先使用缓存。无独立字幕时在本机转写，生成新总结可能产生费用。</p>
+    <section id="task" hidden>
+      <div class="task-line">
+        <p id="summary-status" role="status" aria-live="polite"></p>
+        <button id="cancel" hidden>取消任务</button>
+      </div>
+      <progress id="progress" max="1" aria-label="当前阶段进度" hidden></progress>
+      <p id="detail"></p>
+    </section>
     <section id="summary" aria-label="视频总结" hidden>
       <div class="idea">
         <h2>核心观点</h2>
@@ -56,6 +63,10 @@
       </div>
       <div id="sections"></div>
     </section>
+    <div id="cache" hidden>
+      <span>已缓存到本机</span>
+      <button id="clear" title="清除当前分 P 的扩展本地文字稿、总结和会话编号">清除当前缓存</button>
+    </div>
   </main>
 </body>
 </html>

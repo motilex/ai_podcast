@@ -1,11 +1,27 @@
 {
   "manifest_version": 3,
   "name": "B 站字幕与总结",
-  "version": "1.1.0",
-  "description": "在侧边栏读取当前分 P 的 AI 字幕，导出 JSON 或 TXT，使用本机 Harness 总结视频并跳转到原文。",
+  "version": "1.2.0",
+  "description": "读取当前分 P 的 AI 字幕，无独立字幕时可用本机转写。后台生成总结，缓存文字稿并按引用跳转。",
   "minimum_chrome_version": "116",
-  "permissions": ["activeTab", "scripting", "sidePanel", "nativeMessaging"],
+  "icons": { "96": "icon.png" },
+  "permissions": [
+    "activeTab", "scripting", "sidePanel", "nativeMessaging",
+    "offscreen", "notifications", "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "https://api.bilibili.com/*",
+    "https://aisubtitle.hdslb.com/*",
+    "https://*.bilivideo.com/*",
+    "https://huggingface.co/*",
+    "https://*.hf.co/*"
+  ],
+  "cross_origin_opener_policy": { "value": "same-origin" },
+  "cross_origin_embedder_policy": { "value": "require-corp" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; worker-src 'self';"
+  },
   "action": { "default_title": "打开 B 站字幕与总结" },
-  "background": { "service_worker": "background.js" },
+  "background": { "service_worker": "background.js", "type": "module" },
   "side_panel": { "default_path": "sidepanel.html" }
 }
