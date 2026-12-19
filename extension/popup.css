@@ -1,0 +1,22 @@
+:root {
+  font: 13px/1.5 system-ui, sans-serif;
+  color: #172939;
+  background: #fff;
+}
+body { width: 336px; margin: 0; padding: 18px; }
+header, footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+h1 { font-size: 15px; margin: 0; }
+section { margin-top: 16px; overflow-wrap: anywhere; }
+h2 { font-size: 17px; margin: 0 0 6px; line-height: 1.4; }
+#meta, time { font-variant-numeric: tabular-nums; font-size: 12px; }
+#meta, #part, time { color: #596879; }
+#status { margin: 14px 0; }
+#status.error { color: #a43620; }
+blockquote { margin: 0 0 16px; padding: 10px 12px; border-left: 3px solid #12806f; background: #f0f7f6; }
+blockquote div { margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 6em; overflow: auto; }
+button { font: inherit; font-weight: 600; border: 0; cursor: pointer; }
+button:disabled { cursor: default; opacity: .45; }
+button:enabled:hover { filter: brightness(.89); }
+#retry { padding: 2px; color: #096e62; background: transparent; }
+footer button { flex: 1; padding: 10px 0; background: #086b60; color: #fff; border-radius: 7px; }
+#txt { color: #155c54; background: #dff2ee; }

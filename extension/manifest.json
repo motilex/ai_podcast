@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "B 站 AI 字幕导出",
+  "version": "1.0.0",
+  "description": "从当前 Bilibili 视频分 P 读取已有的自动生成字幕，保留原文和时间戳，导出 JSON 或 TXT。",
+  "minimum_chrome_version": "106",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_title": "获取当前分 P 的 AI 字幕",
+    "default_popup": "popup.html"
+  }
+}
