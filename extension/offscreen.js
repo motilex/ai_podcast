@@ -1,20 +1,19 @@
+import { transcribeVideo } from './asr/index.js';
 import { fetchSubtitles } from './lib/bilibili.js';
 import { fetchJson } from './lib/transport.js';
 import { webTracks } from './lib/web-tracks.js';
 import { cache } from './lib/cache.js';
 import { createJobs } from './lib/jobs.js';
 
-async function transcribe(video, options) {
-  const module = await import('./asr/index.js').catch(() => null);
-  options.signal.throwIfAborted();
-  if (typeof module?.transcribeVideo !== 'function') {
-    throw new Error('当前扩展未能加载本地语音识别模块，请检查 extension/asr/index.js。');
-  }
+// Only the lightweight ASR entry point is imported here. The module creates its
+// worker and loads Whisper on demand after confirming there is no subtitle.
+async function transcribe(video, { signal, onProgress }) {
+  signal.throwIfAborted();
   if (!await background({ action: 'prepare-audio' })) {
     throw new Error('无法准备音轨请求，请检查扩展的音频域名和网络规则权限。');
   }
-  options.signal.throwIfAborted();
-  return module.transcribeVideo(video, options);
+  signal.throwIfAborted();
+  return transcribeVideo(video, { signal, onProgress });
 }
 
 function send(request, signal) {

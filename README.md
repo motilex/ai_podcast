@@ -2,7 +2,7 @@
 
 在 Chrome 侧边栏读取 Bilibili 视频已有的字幕，导出带时间戳的文字稿，或用 DeepSeek Harness 生成分节总结。读到想核对的观点时，点击引用时间，播放器就会跳到对应的那句原话。
 
-本文对应 v1.2.0。只导出已有字幕时，安装扩展即可。无字幕转写依赖独立的 `extension/asr/index.js` 模块，单独加载未包含该目录的开发分支时，已有字幕功能照常可用。
+v1.2.0 的 [扩展目录](./extension/) 已包含[本地英文转写模块](./extension/asr/README.md)和 WebAssembly 运行库。请直接加载完整目录，无需构建或安装 Python 来运行 Whisper。只有点击总结、没有可复用的缓存且确认无独立字幕时，扩展才启动本地转写。首次使用需联网下载模型。
 
 | 想做什么 | 需要准备什么 |
 | --- | --- |
@@ -63,7 +63,7 @@
 ## 数据与权限
 
 - 通过 `activeTab` 和 `scripting` 识别当前页、核对已加载的资源并跳转。浏览器在请求 B 站 API 时管理会话。扩展不读取或保存 Cookie、临时字幕地址或完整音频。
-- [离屏文档](https://developer.chrome.com/docs/extensions/reference/api/offscreen)调度任务，提供 Web Worker 和音频解码环境。Service Worker 接入本机端口和系统通知。ASR 仅对扩展自己发往 bilivideo.com 的音轨请求设置 B 站来源，模型权重从 Hugging Face 获取，执行代码随扩展分发。
+- [离屏文档](https://developer.chrome.com/docs/extensions/reference/api/offscreen)调度任务，提供 Web Worker 和音频解码环境。Service Worker 接入本机端口和系统通知。ASR 会话规则 122 仅对扩展自身发往 bilivideo.com 及其子域的 HTTPS GET 音轨请求设置 B 站来源，模型权重从 Hugging Face 获取，执行代码随扩展分发。
 - `sidePanel` 用于展示字幕和总结。`nativeMessaging` 用于把标题、BV 号、时长和字幕条目交给本机程序。请求中不含页面 URL、Cookie 或临时字幕地址。
 - 本机程序会缓存总结，Harness 会保存会话。相同输入可复用已有结果。分享问题报告前，请移除私人字幕、会话、账单和凭据。
 
@@ -84,7 +84,21 @@ python3 -B harness-poc/test_native.py
 node scripts/export.mjs "https://www.bilibili.com/video/BV1A4iXBGEnM/"
 ```
 
-命令行保留原语言 AI 字幕导出模式。可用 [verify.mjs](./scripts/verify.mjs) 将 JSON 和同名 TXT 与 B 站原始字幕逐条比较。Chrome 149 及以上版本可运行 [chrome-smoke.mjs](./scripts/chrome-smoke.mjs)。脚本使用临时配置访问真实视频页。下方两种模拟测试都在临时扩展副本中移除了本机通信权限，`--mock-asr` 还会模拟转写，用于验证取消和关闭侧边栏后恢复进度。
+命令行保留原语言 AI 字幕导出模式。可用 [verify.mjs](./scripts/verify.mjs) 将 JSON 和同名 TXT 与 B 站原始字幕逐条比较。
+
+### 正式 ASR 冒烟测试
+
+Chrome 149 及以上版本可运行 [chrome-smoke.mjs](./scripts/chrome-smoke.mjs)。以下命令在独立的 Chrome 配置中直接加载仓库的 `extension/`，使用[约 65 秒的英文演讲 P28](https://www.bilibili.com/video/BV1U441197iJ/?p=28) 和真实 Whisper 模型。测试需要联网，结束后删除测试浏览器配置和导出文件。
+
+```sh
+node scripts/chrome-smoke.mjs --real-asr
+```
+
+脚本在点击前阻断测试浏览器内的总结端口和本机通信。它先取消一次音轨下载，再检查实际转写进度、文字稿写入、重建离屏文档后的缓存恢复和 JSON/TXT 导出。测试中的 `ASR smoke stopped before Harness` 表示已在付费调用前按预期停止。若样本新增字幕或分 P 变动，先核对样本。
+
+### 其他开发测试
+
+下方两种模拟测试仅使用移除了本机通信权限的独立扩展副本。`--mock-asr` 还会模拟转写，用于验证取消和关闭侧边栏后恢复进度。正式扩展不加载这些测试文件。
 
 ```sh
 node scripts/verify.mjs exports/BV1A4iXBGEnM-P1.json

@@ -11,8 +11,11 @@ import { toText } from '../extension/lib/subtitles.js';
 
 const mockAsr = process.argv.includes('--mock-asr');
 const mockSummary = mockAsr || process.argv.includes('--mock-summary');
+const realAsr = process.argv.includes('--real-asr');
+if (realAsr) assert.equal(process.argv.length, 3, 'Use --real-asr alone for the short, unpaid test');
 const [url = mockAsr ? 'https://www.bilibili.com/video/BV1S9UBz8EFj/' : 'https://www.bilibili.com/video/BV1Y5UYzQErF/', referenceDir] =
-  process.argv.slice(2).filter(arg => !['--mock-asr', '--mock-summary'].includes(arg));
+  realAsr ? ['https://www.bilibili.com/video/BV1U441197iJ/?p=28'] :
+    process.argv.slice(2).filter(arg => !['--mock-asr', '--mock-summary'].includes(arg));
 const expected = parseVideoUrl(url);
 const binary = process.env.CHROME_BIN ?? (process.platform === 'darwin'
   ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
@@ -101,7 +104,7 @@ async function checkDownloads(ui, start) {
 async function extensionPath() {
   if (!mockSummary) return resolve('extension');
   const dir = join(temp, 'extension');
-  await cp(resolve('extension'), dir, { recursive: true, filter: file => file !== resolve('extension/asr') });
+  await cp(resolve('extension'), dir, { recursive: true, filter: file => !mockAsr || file !== resolve('extension/asr') });
   const manifestFile = join(dir, 'manifest.json');
   const manifest = JSON.parse(await readFile(manifestFile, 'utf8'));
   manifest.permissions = manifest.permissions.filter(item => item !== 'nativeMessaging');
@@ -170,6 +173,58 @@ async function checkAsr(tab, pageId, worker) {
   await task('asrTest.finish()');
   await waitStatus('正在生成总结');
   console.log('Mock ASR: unknown progress, cancel, reopen at 45%, original video identity passed');
+}
+
+// Load the checkout directly. Block the summary port in this disposable browser
+// before clicking, so even a machine with a registered native host cannot bill.
+async function checkRealAsr() {
+  const worker = await attach((await pageOf('background.js')).targetId);
+  const runner = await attach((await pageOf('offscreen.html')).targetId);
+  const task = expression => evaluate(runner, expression);
+  const host = expression => evaluate(worker, expression);
+  assert.ok(await host(`
+    for (const api of ['connectNative', 'sendNativeMessage']) {
+      Object.defineProperty(chrome.runtime, api, { value: undefined, configurable: false });
+    }
+    !chrome.runtime.connectNative && !chrome.runtime.sendNativeMessage
+  `));
+  assert.ok(await task(`
+    Object.defineProperty(chrome.runtime, 'connect', {
+      get() { throw Error('ASR smoke stopped before Harness'); }, configurable: false
+    });
+    globalThis.stages = [];
+    globalThis.monitor = new BroadcastChannel('ai-podcast-jobs');
+    monitor.onmessage = ({data}) => stages.push([data.stage, data.progress]);
+    crossOriginIsolated && typeof Worker === 'function' && typeof OfflineAudioContext === 'function'
+  `));
+  await click('#summarize');
+  await waitStatus('正在下载音频');
+  await click('#cancel');
+  await waitStatus('任务已取消');
+  assert.ok(await panel("document.querySelector('#json').disabled"));
+  const rule = await host("chrome.declarativeNetRequest.getSessionRules().then(rules => rules.find(r => r.id === 122))");
+  assert.deepEqual(rule.condition.initiatorDomains, [id]);
+  assert.deepEqual(rule.condition.requestDomains, ['bilivideo.com']);
+  assert.deepEqual(rule.condition.resourceTypes, ['xmlhttprequest']);
+  assert.deepEqual(rule.condition.requestMethods, ['get']);
+  assert.equal(rule.condition.urlFilter, '|https://');
+  assert.deepEqual(rule.action.requestHeaders, [{ header: 'referer', operation: 'set', value: 'https://www.bilibili.com/' }]);
+  console.log('Real ASR: cancelled, isolated offscreen context and scoped audio rule verified');
+
+  await task('stages.length = 0');
+  await click('#summarize');
+  await until('short transcription', () => panel("document.querySelector('#summary-status').textContent === '任务失败'"), 180000);
+  assert.equal(await panel("document.querySelector('#detail').textContent"), 'ASR smoke stopped before Harness');
+  const stages = await task('stages');
+  for (const name of ['downloading', 'loading_model', 'decoding', 'transcribing', 'transcribed']) {
+    assert.ok(stages.some(([stage, progress]) => stage === name && progress === 1), name);
+  }
+  assert.match(await panel("document.querySelector('#status').textContent"), /本地转写 · en/);
+  await host('chrome.offscreen.closeDocument()');
+  await click('#retry');
+  await waitPanel('persisted ASR transcript', "document.querySelector('#status').textContent.includes('本地转写 · en') && !document.querySelector('#json').disabled");
+  console.log('Real Whisper stages complete, stopped before Harness, restored from IndexedDB',
+    await panel("document.querySelector('#status').textContent"));
 }
 
 async function checkSummary(session, video, worker) {
@@ -250,7 +305,7 @@ try {
     "document.querySelector('#retry')?.disabled === false && document.querySelector('#status').textContent"
   ), 65000);
   console.log(status);
-  if (referenceDir === '--no-subtitles' || mockAsr) {
+  if (referenceDir === '--no-subtitles' || mockAsr || realAsr) {
     assert.match(status, /未提供当前分 P 的独立字幕/);
     assert.equal(await panel("document.querySelectorAll('footer button:disabled').length"), 2);
     assert.equal(await panel("document.querySelector('#summarize').disabled"), false);
@@ -258,6 +313,7 @@ try {
     console.log('No downloads, exports disabled, summarize available');
   }
   if (referenceDir !== '--no-subtitles') {
+    if (realAsr) await checkRealAsr();
     if (mockAsr) await checkAsr(tab, page.targetId, await attach((await pageOf('background.js')).targetId));
     const worker = mockSummary ? await attach((await pageOf('background.js')).targetId) : null;
     const video = await checkDownloads(ui, start);

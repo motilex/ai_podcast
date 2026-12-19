@@ -38,19 +38,20 @@ async function observedSubtitle({ tabId, aid, video }) {
 
 // Scope the ASR module's CDN referer to this extension's own audio fetches.
 // Session rules survive worker suspension. Replacing the same ID is idempotent.
+const AUDIO_RULE_ID = 122;
 let audioReady;
 function prepareAudio() {
   audioReady ??= chrome.declarativeNetRequest.updateSessionRules({
-    removeRuleIds: [122],
+    removeRuleIds: [AUDIO_RULE_ID],
     addRules: [{
-      id: 122, priority: 1,
+      id: AUDIO_RULE_ID, priority: 1,
       action: {
         type: 'modifyHeaders',
         requestHeaders: [{ header: 'referer', operation: 'set', value: 'https://www.bilibili.com/' }],
       },
       condition: {
         initiatorDomains: [chrome.runtime.id], requestDomains: ['bilivideo.com'],
-        resourceTypes: ['xmlhttprequest'],
+        urlFilter: '|https://', requestMethods: ['get'], resourceTypes: ['xmlhttprequest'],
       },
     }],
   }).catch(error => { audioReady = null; throw error; });
