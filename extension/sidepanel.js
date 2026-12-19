@@ -1,6 +1,7 @@
-import { assertCurrent, extractTab, samePart, seekTab } from './tab.js';
+import { assertCurrent, resolveTab, samePart, seekTab } from './tab.js';
 import { exportFile, SubtitleError, timestamp } from './lib/subtitles.js';
-import { summarize } from './lib/harness.js';
+import { readSummary } from './lib/harness.js';
+import { cache, partKey, sourceNames } from './lib/cache.js';
 
 const element = id => document.getElementById(id);
 const status = element('status');
@@ -9,6 +10,16 @@ const summarizeButton = element('summarize');
 const preview = element('preview');
 const { id: windowId } = await chrome.windows.getCurrent();
 let current;
+
+const labels = {
+  checking: '正在检查本地缓存', subtitles: '正在获取字幕', saving_transcript: '正在保存文字稿',
+  starting_asr: '正在启动本地转写', downloading: '正在下载音频', loading_model: '正在加载语音模型',
+  decoding: '正在解码音频', transcribing: '正在进行本地语音识别', transcribed: '转写完成',
+  summarizing: '正在生成总结', saving_summary: '正在保存总结', completed: '总结完成',
+  failed: '任务失败', cancelling: '正在取消任务', cancelled: '任务已取消', clearing: '正在清除缓存',
+};
+const events = new BroadcastChannel('ai-podcast-jobs');
+events.onmessage = ({ data }) => receive(current, data);
 
 function message(error) {
   return error instanceof SubtitleError ? error.message : '操作失败，请刷新视频页后重试。';
@@ -20,27 +31,119 @@ function showVideo(info) {
   element('meta').textContent = `${info.bvid} · P${page}/${total} · ${timestamp(info.duration).split('.')[0]}`;
   element('part').textContent = total > 1 ? title : '';
   element('video').hidden = false;
-  status.textContent = '正在读取当前分 P 的 AI 字幕…';
 }
 
-function setWaiting(waiting) {
-  summarizeButton.disabled = waiting || !current.video;
-  summarizeButton.setAttribute('aria-busy', String(waiting));
-  summarizeButton.querySelector('span').textContent = waiting ? '正在总结…' :
-    element('summary').hidden ? '总结视频' : '重新总结';
-  element('note').hidden = waiting || !element('summary').hidden;
-}
-
-// Every load owns a new snapshot. A delayed response must never update another video.
-async function load() {
-  const snapshot = {};
-  current = snapshot;
-  const start = performance.now();
-  element('retry').disabled = element('json').disabled = element('txt').disabled = true;
-  element('video').hidden = preview.hidden = element('summary').hidden = true;
+function resetContent() {
+  element('json').disabled = element('txt').disabled = true;
+  element('cache').hidden = preview.hidden = element('summary').hidden = true;
   element('sections').replaceChildren();
-  element('core-idea').textContent = summaryStatus.textContent = '';
-  setWaiting(false);
+  element('core-idea').textContent = preview.querySelector('blockquote').textContent = '';
+}
+
+function showRecord(snapshot, record) {
+  const { source, language, segments, summary } = record;
+  snapshot.video = { ...snapshot.context.video, language, subtitles: segments };
+  const label = sourceNames[source];
+  status.className = 'ready';
+  status.textContent = `${segments.length} 条 · ${label} · ${language}`;
+  const first = segments[0];
+  preview.querySelector('time').textContent = `${timestamp(first.start)} – ${timestamp(first.end)}`;
+  preview.querySelector('blockquote').textContent = first.text;
+  preview.open = !summary;
+  preview.hidden = element('cache').hidden = false;
+  element('json').disabled = element('txt').disabled = false;
+  if (summary) showSummary(snapshot, readSummary(summary, segments));
+}
+
+function render(state) {
+  const { busy, requested, stage, progress, detail } = state;
+  const waiting = busy && requested;
+  element('retry').disabled = element('clear').disabled = busy;
+  summarizeButton.disabled = waiting || ['clearing', 'cancelling'].includes(stage);
+  summarizeButton.setAttribute('aria-busy', String(waiting));
+  summarizeButton.querySelector('span').textContent =
+    waiting ? '正在处理…' : state.hasSummary ? '查看总结' : '总结视频';
+  element('note').hidden = busy || state.hasSummary;
+  if (!state.hasTranscript) {
+    status.className = '';
+    if (stage === 'absent') status.textContent = 'B 站未提供当前分 P 的独立字幕。点击「总结视频」将自动在本机转写。';
+    else if (stage === 'cleared') status.textContent = '已清除当前分 P 的本地缓存。可重新检查字幕或总结视频。';
+    else if (['checking', 'subtitles', 'saving_transcript'].includes(stage)) status.textContent = labels[stage] + '…';
+    else status.textContent = '当前分 P 暂无可导出的文字稿。';
+  }
+  element('task').hidden = !labels[stage] || (busy && !requested && stage !== 'clearing');
+  element('cancel').hidden = !waiting || ['cancelling', 'saving_summary'].includes(stage);
+  const known = Number.isFinite(progress);
+  summaryStatus.className = stage === 'failed' ? 'error' : '';
+  summaryStatus.textContent = (labels[stage] || '') + (known ? ' · ' + Number((progress * 100).toFixed(1)) + '%' : '');
+  const bar = element('progress');
+  bar.hidden = !waiting;
+  if (known) bar.value = progress;
+  else bar.removeAttribute('value');
+  const hint = stage === 'summarizing' ? '请求已发出，取消不保证撤销已产生的费用。' :
+    waiting ? '切换标签页或关闭侧边栏后仍会继续。' : '';
+  element('detail').textContent = detail && detail !== labels[stage] ? detail : hint;
+}
+
+function showFailure(error) {
+  element('retry').disabled = false;
+  summarizeButton.disabled = !current.context;
+  summarizeButton.setAttribute('aria-busy', 'false');
+  summarizeButton.querySelector('span').textContent = '总结视频';
+  element('task').hidden = false;
+  element('cancel').hidden = element('progress').hidden = true;
+  summaryStatus.className = 'error';
+  summaryStatus.textContent = '任务失败';
+  element('detail').textContent = message(error);
+  if (!current.video) status.textContent = '';
+}
+
+async function receive(snapshot, state) {
+  if (!state || snapshot !== current || snapshot?.key !== state.key ||
+      state.revision <= snapshot.revision) return;
+  snapshot.revision = state.revision;
+  try {
+    if (!state.hasTranscript) {
+      snapshot.video = null;
+      resetContent();
+    } else if (!snapshot.video || (state.hasSummary && element('summary').hidden)) {
+      const record = await cache.read(snapshot.context.video);
+      if (snapshot !== current || snapshot.revision !== state.revision) return;
+      if (!record) throw new SubtitleError('CACHE_MISS', '当前分 P 的缓存已失效，请重新检查。');
+      showRecord(snapshot, record);
+    }
+    render(state);
+    if (state.stage === 'completed' && state.requested && !state.detail) {
+      element('summary').scrollIntoView({ block: 'nearest' });
+    }
+  } catch (error) {
+    if (snapshot === current && snapshot.revision === state.revision) showFailure(error);
+  }
+}
+
+async function command(action, snapshot = current) {
+  if (!snapshot.context) return;
+  try {
+    if (action !== 'cancel') await assertCurrent(snapshot.tab);
+    if (snapshot !== current) return;
+    const reply = await chrome.runtime.sendMessage({ target: 'background', action, context: snapshot.context });
+    if (snapshot !== current) return;
+    if (!reply?.state) throw new SubtitleError('RUNNER', reply?.error || '后台任务不可用，请重新检查。');
+    await receive(snapshot, reply.state);
+  } catch (error) {
+    if (snapshot === current) showFailure(error);
+  }
+}
+
+// The active tab selects a view of the background work. It never owns the task.
+async function load(action = 'inspect') {
+  const snapshot = { revision: 0 };
+  current = snapshot;
+  resetContent();
+  element('retry').disabled = summarizeButton.disabled = true;
+  element('video').hidden = element('task').hidden = element('note').hidden = true;
+  summarizeButton.setAttribute('aria-busy', 'false');
+  summarizeButton.querySelector('span').textContent = '总结视频';
   status.className = '';
   status.textContent = '正在识别当前视频…';
   try {
@@ -50,26 +153,14 @@ async function load() {
     if (!tab?.url) {
       throw new SubtitleError('TAB_ACCESS', '请在 B 站视频页点击工具栏中的扩展图标，允许读取当前视频。');
     }
-    const video = await extractTab(tab, info => {
-      if (snapshot === current) showVideo(info);
-    });
+    const context = await resolveTab(tab);
     if (snapshot !== current) return;
-    snapshot.video = video;
-    const seconds = ((performance.now() - start) / 1000).toFixed(2);
-    status.className = 'ready';
-    status.textContent = `${video.subtitles.length} 条字幕 · ${video.language} · 耗时 ${seconds} 秒`;
-    const first = video.subtitles[0];
-    preview.querySelector('time').textContent = `${timestamp(first.start)} – ${timestamp(first.end)}`;
-    preview.querySelector('blockquote').textContent = first.text;
-    preview.open = true;
-    preview.hidden = false;
-    element('json').disabled = element('txt').disabled = summarizeButton.disabled = false;
+    snapshot.context = { ...context, tabId: tab.id };
+    snapshot.key = partKey(context.video);
+    showVideo(context.video);
+    await command(action, snapshot);
   } catch (error) {
-    if (snapshot !== current) return;
-    status.className = 'error';
-    status.textContent = message(error);
-  } finally {
-    if (snapshot === current) element('retry').disabled = false;
+    if (snapshot === current) showFailure(error);
   }
 }
 
@@ -134,35 +225,15 @@ function showSummary(snapshot, { coreIdea, sections }) {
   element('summary').hidden = false;
 }
 
-async function requestSummary() {
-  const snapshot = current;
-  if (!snapshot.video || summarizeButton.disabled) return;
-  setWaiting(true);
-  summaryStatus.className = '';
-  summaryStatus.textContent = '正在等待本机 Harness 返回总结…';
-  try {
-    await assertCurrent(snapshot.tab);
-    if (snapshot !== current) return;
-    const summary = await summarize(snapshot.video);
-    if (snapshot !== current) return;
-    await assertCurrent(snapshot.tab);
-    if (snapshot !== current) return;
-    summaryStatus.textContent = '';
-    showSummary(snapshot, summary);
-    element('summary').scrollIntoView({ block: 'nearest' });
-  } catch (error) {
-    if (snapshot !== current) return;
-    summaryStatus.className = 'error';
-    summaryStatus.textContent = message(error);
-  } finally {
-    if (snapshot === current) setWaiting(false);
-  }
-}
-
-element('retry').addEventListener('click', load);
+element('retry').addEventListener('click', () => load('refresh'));
 element('json').addEventListener('click', () => download('json'));
 element('txt').addEventListener('click', () => download('txt'));
-summarizeButton.addEventListener('click', requestSummary);
+element('cancel').addEventListener('click', () => command('cancel'));
+element('clear').addEventListener('click', () => command('clear'));
+summarizeButton.addEventListener('click', () => {
+  if (!element('summary').hidden) element('summary').scrollIntoView();
+  else command('summarize');
+});
 chrome.tabs.onActivated.addListener(info => {
   if (info.windowId === windowId) load();
 });

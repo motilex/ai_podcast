@@ -2,16 +2,17 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseVideoUrl } from '../extension/lib/bilibili.js';
 import { toText } from '../extension/lib/subtitles.js';
 
-const mockSummary = process.argv.includes('--mock-summary');
-const [url = 'https://www.bilibili.com/video/BV1Y5UYzQErF/', referenceDir] =
-  process.argv.slice(2).filter(arg => arg !== '--mock-summary');
+const mockAsr = process.argv.includes('--mock-asr');
+const mockSummary = mockAsr || process.argv.includes('--mock-summary');
+const [url = mockAsr ? 'https://www.bilibili.com/video/BV1S9UBz8EFj/' : 'https://www.bilibili.com/video/BV1Y5UYzQErF/', referenceDir] =
+  process.argv.slice(2).filter(arg => !['--mock-asr', '--mock-summary'].includes(arg));
 const expected = parseVideoUrl(url);
 const binary = process.env.CHROME_BIN ?? (process.platform === 'darwin'
   ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
@@ -70,7 +71,7 @@ const targets = async () => (await call('Target.getTargets')).targetInfos;
 const attach = async targetId => (await call('Target.attachToTarget', { targetId, flatten: true })).sessionId;
 async function evaluate(session, expression) {
   const { result, exceptionDetails } = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, session);
-  assert.ok(!exceptionDetails, 'Unable to inspect the extension panel');
+  assert.ok(!exceptionDetails, exceptionDetails?.exception?.description ?? 'Unable to inspect Chrome test context');
   return result.value;
 }
 
@@ -95,67 +96,137 @@ async function checkDownloads(ui, start) {
   return video;
 }
 
-// Mock only Chrome's native transport in this isolated test panel, never in the extension.
-async function checkSummary(ui, session, video) {
+// Substitute only in a private copy. Remove nativeMessaging as a second guard
+// against contacting a real host during a test, even if a fixture breaks.
+async function extensionPath() {
+  if (!mockSummary) return resolve('extension');
+  const dir = join(temp, 'extension');
+  await cp(resolve('extension'), dir, { recursive: true, filter: file => file !== resolve('extension/asr') });
+  const manifestFile = join(dir, 'manifest.json');
+  const manifest = JSON.parse(await readFile(manifestFile, 'utf8'));
+  manifest.permissions = manifest.permissions.filter(item => item !== 'nativeMessaging');
+  await writeFile(manifestFile, JSON.stringify(manifest));
+  const sw = join(dir, 'background.js');
+  const source = await readFile(sw, 'utf8');
+  assert.match(source, /chrome\.runtime\.connectNative/);
+  await cp('scripts/fixtures/native.js', join(dir, 'mock-native.js'));
+  await writeFile(sw, "import { mockNative } from './mock-native.js';\n" +
+    source.replace('chrome.runtime.connectNative', 'mockNative'));
+  if (mockAsr) await cp('scripts/fixtures/asr.js', join(dir, 'asr/index.js'));
+  return dir;
+}
+
+let id, ui;
+const panel = expression => evaluate(ui, expression);
+const pageOf = async file => until(file, async () =>
+  (await targets()).find(t => t.url === 'chrome-extension://' + id + '/' + file));
+const click = selector => panel(`document.querySelector('${selector}').click()`);
+const waitPanel = (label, expression) => until(label, () => panel(expression));
+const waitStatus = text => waitPanel(text, `document.querySelector('#summary-status').textContent.includes('${text}')`);
+
+async function openPanel(tab) {
+  await call('Extensions.triggerAction', { id, targetId: tab.targetId });
+  ui = await attach((await pageOf('sidepanel.html')).targetId);
+}
+
+// Close the real sidebar, activate a different tab, then return to the video.
+async function reopen(tab, pageId, worker, runner) {
+  const windowId = await panel('chrome.windows.getCurrent().then(win => win.id)');
+  await evaluate(worker, 'chrome.sidePanel.close({windowId:' + windowId + '})');
+  await until('panel closed', async () => !(await targets()).some(t => t.url.endsWith('/sidepanel.html')));
+  const other = await call('Target.createTarget', { url: 'about:blank' });
+  await call('Target.activateTarget', { targetId: other.targetId });
+  const original = (await pageOf('background.js')).targetId;
+  await call('Target.detachFromTarget', { sessionId: worker });
+  const pageSession = await attach(pageId);
+  await call('ServiceWorker.enable', {}, pageSession);
+  await call('ServiceWorker.stopAllWorkers', {}, pageSession);
+  await until('worker shutdown', async () => !(await targets()).some(t => t.targetId === original));
+  await evaluate(runner, 'asrTest.progress()');
+  await call('Target.activateTarget', { targetId: pageId });
+  await openPanel(tab);
+}
+
+async function checkAsr(tab, pageId, worker) {
+  const runner = await attach((await pageOf('offscreen.html')).targetId);
+  const task = expression => evaluate(runner, expression);
+  assert.equal(await task('typeof globalThis.asrTest'), 'undefined');
+  await click('#summarize');
+  await waitStatus('正在下载音频');
+  assert.ok(await panel("document.querySelector('#progress:not([value])') !== null"));
+  await click('#cancel');
+  await waitStatus('任务已取消');
+  assert.equal(await task('asrTest.cancelled'), 1);
+  await click('#summarize');
+  await waitStatus('正在下载音频');
+  await reopen(tab, pageId, worker, runner);
+  await waitStatus('45%');
+  assert.equal(await panel("document.querySelector('#progress').value"), 0.45);
+  assert.equal(await task('asrTest.calls'), 2);
+  const input = await task('asrTest.video');
+  assert.equal(input.bvid, expected.id);
+  assert.ok(input.cid > 0);
+  assert.deepEqual(Object.keys(input).sort(), ['bvid', 'cid', 'duration', 'title', 'url']);
+  await task('asrTest.finish()');
+  await waitStatus('正在生成总结');
+  console.log('Mock ASR: unknown progress, cancel, reopen at 45%, original video identity passed');
+}
+
+async function checkSummary(session, video, worker) {
+  const host = expression => evaluate(worker, expression);
   const cue = video.subtitles.find(segment => segment.start > 5);
   assert.ok(cue, 'Choose a sample with a subtitle after 5 seconds');
-  const panel = expression => evaluate(ui, expression);
-  assert.ok(await panel(`
-    globalThis.mockNative = (name, request) => new Promise(resolve => {
-      globalThis.sent = { name, request };
-      globalThis.reply = resolve;
-    });
-    chrome.runtime.sendNativeMessage = mockNative;
-    chrome.runtime.sendNativeMessage === mockNative
-  `), 'Could not install isolated mock');
-  const click = "document.querySelector('#summarize').click()";
-  await panel(click);
-  const sent = await until('native request', () => panel('globalThis.sent'));
+  if (!mockAsr) await click('#summarize');
+  const sent = await until('native request', () => host('globalThis.nativeTest?.sent'));
   assert.equal(sent.name, 'com.ai_podcast.harness');
   const { bvid, title, duration } = video;
   assert.deepEqual(sent.request, { action: 'summarize', video: { bvid, title, duration }, segments: video.subtitles });
+  await waitStatus('正在生成总结');
   assert.ok(await panel("document.querySelector('#summarize:disabled[aria-busy=true]') !== null"));
-  await panel("reply({success:false, error:'模拟错误'}); delete globalThis.reply");
-  await until('retry', () => panel(
-    "document.querySelector('#summary-status').textContent === '模拟错误' && !document.querySelector('#summarize').disabled"
-  ));
-  await panel(click);
-  await until('second request', () => panel('!!globalThis.reply'));
+  await host("nativeTest.reply({success:false, error:'模拟错误'})");
+  await waitStatus('任务失败');
+  assert.equal(await panel("document.querySelector('#detail').textContent"), '模拟错误');
+  await click('#summarize');
+  await until('second request', () => host('nativeTest.calls === 2'));
+  assert.deepEqual(await host('nativeTest.sent'), sent);
   const result = {
     success: true, core_idea: '模拟核心观点', session_id: 'session-smoke',
     sections: [{ title: '模拟标题', content: '模拟内容', references: [
       { segment_id: cue.id, description: '点击定位原字幕' },
     ] }],
   };
-  await panel('reply(' + JSON.stringify(result) + ')');
-  await until('summary', () => panel("document.querySelector('#core-idea').textContent === '模拟核心观点'"));
+  await host('nativeTest.reply(' + JSON.stringify(result) + ')');
+  await waitStatus('总结完成');
+  assert.equal(await panel("document.querySelector('#core-idea').textContent"), '模拟核心观点');
   assert.equal(await panel("document.querySelector('article p').textContent"), '模拟内容');
   const player = "document.querySelector('.bpx-player-video-wrap :is(video, bwp-video), #bilibili-player :is(video, bwp-video)')";
   await until('player metadata', () => evaluate(session, player + '?.readyState > 0'));
   await evaluate(session, player + '.pause()');
-  await panel("document.querySelector('.reference').click()");
+  await click('.reference');
   await until('seek to original subtitle', async () => {
     const error = await panel("document.querySelector('.seek-error')?.textContent");
     assert.ok(!error, error);
     return Math.abs(await evaluate(session, player + '.currentTime') - cue.start) < 0.05;
   });
-  console.log('Mock Host: request, wait, error, retry, summary and reference seek passed', cue.id, cue.start);
+  console.log('Mock host: v0.1, wait, failure, transcript reuse, retry and seek passed', cue.id, cue.start);
 
-  // A late response cannot repopulate the panel after the active video has changed.
-  await panel('delete globalThis.reply; ' + click);
-  await until('pending reply', () => panel('!!globalThis.reply'));
-  const other = await call('Target.createTarget', { url: 'about:blank' });
-  await call('Target.activateTarget', { targetId: other.targetId });
-  await until('tab switch', () => panel("document.querySelector('#summary').hidden"));
-  await panel('reply(' + JSON.stringify(result) + ')');
-  assert.ok(await panel("document.querySelector('#summary').hidden && document.querySelector('#summarize').disabled"));
-  console.log('Ignored late response after switching tabs');
+  // Drop in-memory task state to prove a new runner recovers from IndexedDB.
+  await host('chrome.offscreen.closeDocument()');
+  await click('#retry');
+  await waitPanel('cached summary', "document.querySelector('#detail').textContent.includes('已读取本地总结缓存') && !document.querySelector('#summary').hidden");
+  assert.equal(await panel("document.querySelector('#core-idea').textContent"), '模拟核心观点');
+  await click('#summarize');
+  assert.equal(await host('nativeTest.calls'), 2);
+  await click('#clear');
+  await waitPanel('cache cleared', "document.querySelector('#status').textContent.includes('已清除')");
+  assert.ok(await panel("document.querySelector('#summary').hidden && document.querySelector('#json').disabled"));
+  console.log('New background document restored the summary without a request and cleared this part');
 }
 
 try {
   await once(chrome, 'spawn');
   console.log((await call('Browser.getVersion')).product);
-  const { id } = await call('Extensions.loadUnpacked', { path: resolve('extension') });
+  ({ id } = await call('Extensions.loadUnpacked', { path: await extensionPath() }));
   console.log('Extension origin:', 'chrome-extension://' + id + '/');
   await call('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
   const page = await until('blank tab', async () => (await targets()).find(t => t.type === 'page'));
@@ -174,21 +245,23 @@ try {
   const tabs = await call('Target.getTargets', { filter: [{ type: 'tab' }] });
   const tab = tabs.targetInfos.find(t => t.url.startsWith('https://www.bilibili.com/video/'));
   assert.ok(tab, 'Missing video tab');
-  await call('Extensions.triggerAction', { id, targetId: tab.targetId });
-  const panel = await until('side panel', async () => (await targets()).find(t =>
-    t.url === `chrome-extension://${id}/sidepanel.html`));
-  const ui = await attach(panel.targetId);
-  const status = await until('subtitles', async () => evaluate(ui,
-    `document.querySelector('#retry')?.disabled === false && document.querySelector('#status').textContent`), 65000);
+  await openPanel(tab);
+  const status = await until('subtitles', async () => panel(
+    "document.querySelector('#retry')?.disabled === false && document.querySelector('#status').textContent"
+  ), 65000);
   console.log(status);
-  if (referenceDir === '--no-subtitles') {
-    assert.match(status, /未提供当前分 P 的字幕/);
-    assert.equal(await evaluate(ui, "document.querySelectorAll('footer button:disabled, #summarize:disabled').length"), 3);
+  if (referenceDir === '--no-subtitles' || mockAsr) {
+    assert.match(status, /未提供当前分 P 的独立字幕/);
+    assert.equal(await panel("document.querySelectorAll('footer button:disabled').length"), 2);
+    assert.equal(await panel("document.querySelector('#summarize').disabled"), false);
     assert.deepEqual(await readdir(downloads), []);
-    console.log('No downloads, export and summary buttons disabled');
-  } else {
+    console.log('No downloads, exports disabled, summarize available');
+  }
+  if (referenceDir !== '--no-subtitles') {
+    if (mockAsr) await checkAsr(tab, page.targetId, await attach((await pageOf('background.js')).targetId));
+    const worker = mockSummary ? await attach((await pageOf('background.js')).targetId) : null;
     const video = await checkDownloads(ui, start);
-    if (mockSummary) await checkSummary(ui, session, video);
+    if (mockSummary) await checkSummary(session, video, worker);
   }
 } finally {
   if (chrome.pid && chrome.exitCode === null) {

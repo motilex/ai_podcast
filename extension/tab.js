@@ -1,4 +1,4 @@
-import { extractVideo, parseVideoUrl } from './lib/bilibili.js';
+import { extractVideo, parseVideoUrl, resolveVideo } from './lib/bilibili.js';
 import { SubtitleError } from './lib/subtitles.js';
 import { fetchJson } from './lib/transport.js';
 
@@ -55,9 +55,9 @@ export async function seekTab(tab, seconds) {
   }
 }
 
-export async function extractTab(tab, onVideo) {
+function tabRequest(tab) {
   let target = { tabId: tab?.id };
-  async function request(url) {
+  return async function request(url) {
     await assertCurrent(tab);
     let result;
     try {
@@ -71,8 +71,17 @@ export async function extractTab(tab, onVideo) {
     // The next request must run in the same document, even after a reload.
     target = { tabId: tab.id, documentIds: [result.documentId] };
     return result.result;
-  }
-  const video = await extractVideo(tab?.url, { request, onVideo });
+  };
+}
+
+export async function resolveTab(tab) {
+  const context = await resolveVideo(tab?.url, tabRequest(tab));
+  await assertCurrent(tab);
+  return context;
+}
+
+export async function extractTab(tab, onVideo) {
+  const video = await extractVideo(tab?.url, { request: tabRequest(tab), onVideo });
   await assertCurrent(tab);
   return video;
 }

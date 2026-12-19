@@ -58,62 +58,112 @@ function trackList(data, aid, video) {
   return tracks;
 }
 
-function isOriginalAI(track) {
-  // "ai-en" etc. can be machine translations of "ai-zh".
+export function trackSource(track) {
   const label = track.lan_doc ?? '';
-  if ((track.ai_type != null && Number(track.ai_type) !== 0) || /翻[译譯]|translat/i.test(label)) return false;
-  if (track.type != null) return Number(track.type) === 1;
-  return /^ai-/i.test(track.lan) || /自动生成|自動生成|auto.generated/i.test(label);
+  if (Number(track.ai_type) > 0 || /翻[译譯]|translat/i.test(label)) return 'bilibili-translation';
+  if (track.type != null ? Number(track.type) === 1 :
+    /^ai-/i.test(track.lan) || /自动生成|自動生成|auto.generated/i.test(label)) return 'bilibili';
+  return 'bilibili-cc';
 }
 
-function selectTrack(tracks) {
-  if (!tracks.length) throw new SubtitleError('NO_SUBTITLES', 'B 站未提供当前分 P 的字幕。若文字已压进画面，无法单独提取。');
-  const ai = tracks.filter(isOriginalAI);
-  if (!ai.length) throw new SubtitleError('NO_AI', '当前分 P 没有原语言的 AI 自动生成字幕。人工字幕和自动翻译不会导出。');
-  const unlocked = ai.filter(t => !t.is_lock);
-  if (!unlocked.length) throw new SubtitleError('LOCKED', '当前分 P 的 AI 字幕已锁定，无法读取。');
-  const available = unlocked.filter(t => typeof t.subtitle_url === 'string' && t.subtitle_url);
-  if (!available.length) throw new SubtitleError('NO_URL', '有 AI 字幕记录，但 B 站未提供可用的字幕文件地址。');
-  return available.find(t => /^ai-zh\b/i.test(t.lan)) ?? available[0];
+const available = track => !track.is_lock && typeof track.subtitle_url === 'string' && track.subtitle_url;
+const original = track => trackSource(track) === 'bilibili';
+
+function rank(track) {
+  const source = trackSource(track);
+  if (source === 'bilibili') return track.lan === 'ai-zh' ? 0 : 1;
+  if (source === 'bilibili-cc') return /原[语語]言|原声|original/i.test(track.lan_doc) ? 1 : 2;
+  return /^ai-zh/.test(track.lan) ? 3 : 4;
 }
 
-function subtitleUrl(raw, aid, cid) {
+function subtitleUrl(track, aid, cid) {
+  const raw = track.subtitle_url;
   let url;
   try { url = new URL(raw.startsWith('//') ? 'https:' + raw : raw); } catch { /* handled below */ }
+  const unsupported = new SubtitleError('UNSUPPORTED_URL', '字幕地址不属于已支持的 B 站字幕服务。');
   if (!url || !['https:', 'http:'].includes(url.protocol) || url.port || url.username || url.password ||
-      url.hostname !== 'aisubtitle.hdslb.com' || !url.pathname.startsWith('/bfs/ai_subtitle/')) {
-    throw new SubtitleError('UNSUPPORTED_URL', '字幕文件地址不属于已支持的 B 站 AI 字幕服务，已停止请求。');
-  }
-  // The production path embeds aid + cid before its 32-character suffix.
-  const match = url.pathname.match(/^\/bfs\/ai_subtitle\/prod\/(\d+)[0-9a-f]{32}$/i);
-  if (match && match[1] !== `${aid}${cid}`) {
-    throw new SubtitleError('MISMATCH', '字幕文件与当前分 P 不匹配，已停止导出。');
+      url.hostname !== 'aisubtitle.hdslb.com') throw unsupported;
+
+  // Translations and manual CC use opaque file names. Accept those only from
+  // the part-specific track list; a page resource must embed the aid and cid.
+  const path = url.pathname;
+  const match = path.match(/^\/bfs\/ai_subtitle\/prod\/(\d+)[0-9a-f]{32}$/i);
+  if (match) {
+    if (match[1] !== `${aid}${cid}`) {
+      throw new SubtitleError('MISMATCH', '字幕文件与当前分 P 不匹配，已停止请求。');
+    }
+  } else if (!(trackSource(track) === 'bilibili-translation' && /^\/bfs\/ai_subtitle\/prod\/[0-9a-f]{32}$/i.test(path)) &&
+             !/^\/bfs\/subtitle\/[0-9a-f]+\.json$/i.test(path)) {
+    throw unsupported;
   }
   url.protocol = 'https:';
   return url.href;
 }
 
-/**
- * Extract one video part. request(url) returns {json}, {status} or {failure}.
- * Only the fields constructed here and in normalizeSubtitles leave this module.
- */
-export async function extractVideo(href, { request = fetchJson, onVideo } = {}) {
+// Resolve the selected CID and check access before reading any cached content.
+export async function resolveVideo(href, request = fetchJson) {
   const page = parseVideoUrl(href);
   const query = BV.test(page.id) ? { bvid: page.id } : { aid: page.id.slice(2) };
   const view = await api(request, 'web-interface/view', query, '读取视频信息');
-  const video = videoInfo(view, page);
-  onVideo?.(video);
-  const { aid } = view;
-  const { cid } = video.part;
+  return { video: videoInfo(view, page), aid: view.aid };
+}
+
+export async function fetchSubtitles(context, request = fetchJson, alternatives) {
+  const { video, aid } = context;
+  const { bvid, part: { cid } } = video;
   const dm = await api(request, 'v2/dm/view', { aid, oid: cid, type: 1 }, '读取分 P 字幕列表');
-  let tracks = trackList(dm, aid, video);
-  // Only consult the player for an empty list. Never retry a permission or login failure.
-  if (!tracks.length) {
-    const player = await api(request, 'player/wbi/v2', { bvid: video.bvid, cid }, '查询播放器字幕');
-    tracks = trackList(player, aid, video);
+  const tracks = [...trackList(dm, aid, video)];
+  const hasOriginal = () => tracks.some(t => original(t) && available(t));
+
+  // Before settling for another language, check the player's own indexes.
+  // A secondary lookup failure cannot turn the absence of tracks into proof.
+  async function supplement(lookup) {
+    try {
+      tracks.push(...await lookup());
+    } catch (error) {
+      if (!tracks.some(available) || error.name === 'AbortError' || error.code === 'MISMATCH') throw error;
+    }
   }
-  const track = selectTrack(tracks);
-  const url = subtitleUrl(track.subtitle_url, aid, cid);
-  const file = await readJson(request, url, '获取 AI 字幕文件');
-  return { ...video, language: track.lan, subtitles: normalizeSubtitles(file.body) };
+  if (!tracks.length || (alternatives && !hasOriginal())) {
+    await supplement(async () => {
+      const player = await api(request, 'player/wbi/v2', { bvid, cid }, '查询播放器字幕');
+      return trackList(player, aid, video);
+    });
+  }
+  if (alternatives && !hasOriginal()) {
+    await supplement(alternatives.webTracks);
+    if (!tracks.length) {
+      const url = await alternatives.observedUrl();
+      if (url) tracks.push({ lan: 'und', subtitle_url: url, observed: true });
+    }
+  }
+  if (!tracks.length) throw new SubtitleError('NO_SUBTITLES', 'B 站未提供当前分 P 的独立字幕。');
+
+  // Keep the original-only contract for standalone extractVideo/CLI callers.
+  const candidates = alternatives ? tracks : tracks.filter(original);
+  if (!candidates.length) throw new SubtitleError('NO_AI', '当前分 P 没有原语言的 AI 自动生成字幕。');
+  if (candidates.every(t => t.is_lock)) throw new SubtitleError('LOCKED', '当前分 P 的字幕已锁定，无法读取。');
+  const urls = new Set();
+  let failure;
+  for (const track of candidates.filter(available).sort((a, b) => rank(a) - rank(b))) {
+    try {
+      const url = subtitleUrl(track, aid, cid);
+      if (urls.has(url)) continue;
+      urls.add(url);
+      const file = await readJson(request, url, '获取字幕文件');
+      const result = { ...video, language: track.lan, subtitles: normalizeSubtitles(file.body) };
+      if (alternatives) result.source = track.observed ? 'bilibili-player' : trackSource(track);
+      return result;
+    } catch (error) {
+      if (!['UNSUPPORTED_URL', 'EMPTY_BODY', 'HTTP_ERROR'].includes(error.code)) throw error;
+      failure = error;
+    }
+  }
+  throw failure ?? new SubtitleError('NO_URL', '有字幕记录，但 B 站未提供可用的字幕文件地址。');
+}
+
+export async function extractVideo(href, { request = fetchJson, onVideo } = {}) {
+  const context = await resolveVideo(href, request);
+  onVideo?.(context.video);
+  return fetchSubtitles(context, request);
 }
