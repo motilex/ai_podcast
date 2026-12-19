@@ -1,15 +1,22 @@
-# B 站 AI 字幕导出
+# B 站字幕与总结
 
-Chrome Manifest V3 扩展。打开弹窗时自动读取当前分 P 已有的 AI 字幕，可分别导出 UTF-8 JSON 和 TXT。无需构建、API 密钥或第三方依赖。只做信息获取，不下载音视频，不调用大模型。
+Chrome Manifest V3 扩展。在 Chrome 原生侧边栏中读取当前分 P 已有的 AI 字幕，可导出 UTF-8 JSON 或 TXT。字幕功能无需构建或安装依赖。可选的「总结视频」功能需要另外安装本机 Harness。扩展不调用模型，也不做语音识别。
 
 ## 安装和使用
 
-1. 用 Chrome 106 或更高版本打开 `chrome://extensions/`，开启「开发者模式」。
+1. 用 Chrome 116 或更高版本打开 `chrome://extensions/`，开启「开发者模式」。
 2. 点击「加载已解压的扩展程序」，选择含 `manifest.json` 的 [extension](./extension/) 目录。如果使用扩展 ZIP，请先解压。
-3. 打开[示例访谈](https://www.bilibili.com/video/BV1A4iXBGEnM/)或其他普通视频，选定分 P，等待页面加载完成。点击工具栏里的「B 站 AI 字幕导出」。
-4. 确认标题、BV 号、分 P、时长、条数与首条预览，点击「导出 JSON」或「导出 TXT」。文件名为 `BV号-P序号.json` 或 `.txt`。切换分 P 后重新打开弹窗即可。
+3. 打开[示例访谈](https://www.bilibili.com/video/BV1A4iXBGEnM/)或其他普通视频，选定分 P，等待页面加载完成。点击工具栏里的「B 站字幕与总结」打开[侧边栏](https://developer.chrome.com/docs/extensions/reference/api/sidePanel)。
+4. 确认标题、BV 号、分 P、时长、条数与首条预览，点击「导出 JSON」或「导出 TXT」。文件名为 `BV号-P序号.json` 或 `.txt`。
+5. 已配置 Harness 时，点击「总结视频」查看核心观点和分节内容。点击引用时间跳转到原字幕的开始位置。切换标签页或分 P 会清除旧结果。若新标签页尚未授权，再点一次工具栏图标。
 
-如果提示登录，在同一浏览器正常登录 B 站并刷新视频页即可，无需复制 Cookie。若页面尚未加载完或站点访问受限，请待加载完成并确认扩展可访问当前页，再重新打开弹窗。
+如果提示登录，在同一浏览器正常登录 B 站并刷新视频页即可，无需复制 Cookie。若页面尚未加载完，请等待加载完成再点「重新获取」。
+
+## 本机 Harness 对接（v0.1）
+
+- 本机程序独立安装。其 [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) 配置名应为 `com.ai_podcast.harness`，`allowed_origins` 须包含 `chrome-extension://<扩展 ID>/`。可在 `chrome://extensions/` 查看当前 ID，换目录加载后请重新核对。
+- 仅点击总结按钮时，[harness.js](./extension/lib/harness.js) 调用一次 `chrome.runtime.sendNativeMessage`。请求只含 `action: "summarize"`、`video`（`bvid`、`title`、当前分 P 的 `duration`）和 `segments`（从 1 开始的整数 `id`、秒数 `start` 和 `end`、原文 `text`）。不发送 Cookie、页面 URL 或临时字幕地址。后续的数据处理由本机程序负责。
+- 一次请求对应一个最终响应。成功时读取 `core_idea`、`sections` 和 `session_id`。引用按 `segment_id` 查找本次请求中的原字幕，找不到时禁用该引用。失败时显示 `error`，仍可导出字幕。侧边栏等待上限为 10 分钟，切换视频后会忽略迟到的响应。
 
 ## 模块和数据
 
@@ -24,7 +31,7 @@ JSON 顶层含 `title`、`bvid`、`url`、`duration`、`part`、`language` 和 `
 [00:00:00.120 - 00:00:02.040] 3D打印是我们公司非常喜欢的一个品类
 ```
 
-后续扩展可在弹窗模块中直接调用以下接口，无需依赖现有 UI。
+其他扩展页面也可以独立调用字幕接口。
 
 ```js
 import { extractTab } from './tab.js';
@@ -40,7 +47,7 @@ const txt = toText(video);
 
 ## 实测与限制
 
-2026-12-19，macOS、Chrome 159 临时未登录配置、Node.js 24。下表为单次实测，扩展耗时从打开弹窗到字幕就绪，命令行耗时含获取和写入两份文件。均不含启动浏览器和加载视频页。
+以下为 1.0 版弹窗的历史数据。2026-12-19，macOS、Chrome 159 临时未登录配置、Node.js 24。下表为单次实测，扩展耗时从打开弹窗到字幕就绪，命令行耗时含获取和写入两份文件。均不含启动浏览器和加载视频页。
 
 | 真实视频 | 分 P | 时长 | 条数 | 扩展 | 命令行 |
 | --- | --- | --- | ---: | ---: | ---: |
@@ -63,7 +70,10 @@ node --test
 node scripts/export.mjs "https://www.bilibili.com/video/BV1A4iXBGEnM/" exports-retest
 node scripts/verify.mjs exports-retest/BV1A4iXBGEnM-P1.json
 node scripts/chrome-smoke.mjs "https://www.bilibili.com/video/BV1A4iXBGEnM/" exports-retest
+node scripts/chrome-smoke.mjs "https://www.bilibili.com/video/BV1A4iXBGEnM/" --mock-summary
 node scripts/chrome-smoke.mjs "https://www.bilibili.com/video/BV1MU411S7iJ/" --no-subtitles
 ```
 
 第一条只跑离线单元测试。其余命令会访问 B 站。`verify.mjs` 将同名 JSON、TXT 与新获取的原始数据比较。[Chrome 端到端测试](https://developer.chrome.com/blog/debug-extensions-puppeteer-devtools-agents)要求支持 `Extensions.triggerAction` 的 Chrome 149+，使用独立临时配置，结束后清理。可用 `CHROME_BIN` 指定浏览器可执行文件。
+
+`--mock-summary` 会加载真实播放器，在临时侧边栏中模拟本机通信，检查请求与导出字幕一致、等待状态、失败重试、总结展示、引用跳转和切换标签页后的旧响应处理。该测试不会启动真实 Harness，正式扩展也没有模拟回退。

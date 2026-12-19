@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>B 站字幕与总结</title>
+  <link rel="stylesheet" href="sidepanel.css">
+  <script type="module" src="sidepanel.js"></script>
+</head>
+<body>
+  <header>
+    <h1>
+      <svg class="brand" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 10v4m4-8v12m4-15v18m4-14v10m4-7v4"/>
+      </svg>
+      视频字幕
+    </h1>
+    <button id="retry" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>
+      重新获取
+    </button>
+  </header>
+  <main>
+    <section id="video" hidden>
+      <h2 id="title"></h2>
+      <div id="part"></div>
+      <div id="meta"></div>
+    </section>
+    <p id="status" role="status" aria-live="polite">正在识别当前视频…</p>
+    <details id="preview" hidden open>
+      <summary>首条字幕 <time></time></summary>
+      <blockquote></blockquote>
+    </details>
+    <footer>
+      <button id="json" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        导出 JSON
+      </button>
+      <button id="txt" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        导出 TXT
+      </button>
+    </footer>
+    <button id="summarize" disabled aria-describedby="note">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10 4c.9 6 2 7.1 8 8-6 .9-7.1 2-8 8-.9-6-2-7.1-8-8 6-.9 7.1-2 8-8ZM19 2v5m-2.5-2.5h5"/>
+      </svg>
+      <span>总结视频</span>
+    </button>
+    <p id="note">点击后将当前分 P 的字幕发送给本机 Harness</p>
+    <p id="summary-status" role="status" aria-live="polite"></p>
+    <section id="summary" aria-label="视频总结" hidden>
+      <div class="idea">
+        <h2>核心观点</h2>
+        <p id="core-idea"></p>
+      </div>
+      <div id="sections"></div>
+    </section>
+  </main>
+</body>
+</html>
