@@ -21,6 +21,33 @@ const labels = {
 const events = new BroadcastChannel('ai-podcast-jobs');
 events.onmessage = ({ data }) => receive(current, data);
 
+const cacheTip = '清除缓存只影响当前分 P，不会删除 Harness 里的会话。';
+const exportTip = 'TXT 适合直接阅读，JSON 保留每条字幕的起止时间，方便后续处理。';
+const backgroundTip = '保持 Chrome 运行，关闭侧栏或切换标签页后，任务仍会继续。';
+const tips = {
+  start: ['打开多集视频时，先选好分 P。侧栏会跟着当前分 P 更新。',
+    '无需手动开启字幕，插件会自动查找可用字幕，包括翻译字幕。'],
+  ready: ['只想读文字稿？导出 TXT 或 JSON 不会调用总结模型。', exportTip, cacheTip],
+  absent: ['本地转写仅支持英文原声。首次使用需下载约 79 MB 的语音模型。', backgroundTip],
+  working: [backgroundTip, '回到原视频的同一分 P，重新打开侧栏即可查看进度。'],
+  summary: ['点击时间戳跳到原片，鼠标悬停在引用上可以查看对应原文。', cacheTip, exportTip],
+};
+let currentTips;
+let tipIndex;
+
+function selectTips(group) {
+  // Repeated progress events must not reset a manually selected tip.
+  if (currentTips === group) return;
+  currentTips = group;
+  tipIndex = 0;
+  element('tip-text').textContent = group[0];
+}
+
+element('next-tip').addEventListener('click', () => {
+  tipIndex = (tipIndex + 1) % currentTips.length;
+  element('tip-text').textContent = currentTips[tipIndex];
+});
+
 function message(error) {
   return error instanceof SubtitleError ? error.message : '操作失败，请刷新视频页后重试。';
 }
@@ -28,7 +55,9 @@ function message(error) {
 function showVideo(info) {
   const { page, total, title } = info.part;
   element('title').textContent = info.title;
-  element('meta').textContent = `${info.bvid} · P${page}/${total} · ${timestamp(info.duration).split('.')[0]}`;
+  element('bvid').textContent = info.bvid;
+  element('page').textContent = `P${page}/${total}`;
+  element('duration').textContent = timestamp(info.duration).split('.')[0];
   element('part').textContent = total > 1 ? title : '';
   element('video').hidden = false;
 }
@@ -55,45 +84,71 @@ function showRecord(snapshot, record) {
   if (summary) showSummary(snapshot, readSummary(summary, segments));
 }
 
+function setSummaryAction({ disabled, waiting = false, cached = false }) {
+  summarizeButton.disabled = disabled;
+  summarizeButton.setAttribute('aria-busy', String(waiting));
+  summarizeButton.querySelector('span').textContent = waiting ? '正在处理…' : cached ? '查看总结' : '总结视频';
+  element('note').hidden = disabled || cached;
+  if (element('note').hidden) summarizeButton.removeAttribute('aria-describedby');
+  else summarizeButton.setAttribute('aria-describedby', 'note');
+}
+
+function showStage(stage, progress) {
+  // Only announce stage changes. The progress element exposes the current value.
+  const label = labels[stage] || '';
+  if (element('stage').textContent !== label) element('stage').textContent = label;
+  summaryStatus.className = stage === 'failed' ? 'error' : '';
+  const known = Number.isFinite(progress);
+  element('percent').textContent = known ? ' · ' + Number((progress * 100).toFixed(1)) + '%' : '';
+  if (known) element('progress').value = progress;
+  else element('progress').removeAttribute('value');
+}
+
+function showTranscriptStatus(stage) {
+  const asr = ['starting_asr', 'downloading', 'loading_model', 'decoding', 'transcribing', 'transcribed'].includes(stage);
+  status.className = asr ? 'asr' : '';
+  let text = '当前分 P 暂无可导出的文字稿。';
+  if (asr) text = '本地转写 · 英文音频';
+  else if (stage === 'absent') text = 'B 站未提供当前分 P 的独立字幕。点击「总结视频」将在本机转写英文音频。';
+  else if (stage === 'cleared') text = '已清除当前分 P 的本地缓存。可重新检查字幕或总结视频。';
+  else if (['checking', 'subtitles', 'saving_transcript'].includes(stage)) text = labels[stage] + '…';
+  if (status.textContent !== text) status.textContent = text;
+}
+
 function render(state) {
   const { busy, requested, stage, progress, detail } = state;
   const waiting = busy && requested;
   element('retry').disabled = element('clear').disabled = busy;
-  summarizeButton.disabled = waiting || ['clearing', 'cancelling'].includes(stage);
-  summarizeButton.setAttribute('aria-busy', String(waiting));
-  summarizeButton.querySelector('span').textContent =
-    waiting ? '正在处理…' : state.hasSummary ? '查看总结' : '总结视频';
-  element('note').hidden = busy || state.hasSummary;
-  if (!state.hasTranscript) {
-    status.className = '';
-    if (stage === 'absent') status.textContent = 'B 站未提供当前分 P 的独立字幕。点击「总结视频」将自动在本机转写。';
-    else if (stage === 'cleared') status.textContent = '已清除当前分 P 的本地缓存。可重新检查字幕或总结视频。';
-    else if (['checking', 'subtitles', 'saving_transcript'].includes(stage)) status.textContent = labels[stage] + '…';
-    else status.textContent = '当前分 P 暂无可导出的文字稿。';
-  }
+  setSummaryAction({
+    disabled: waiting || ['clearing', 'cancelling'].includes(stage), waiting, cached: state.hasSummary,
+  });
+  if (waiting) selectTips(tips.working);
+  else if (state.hasSummary) selectTips(tips.summary);
+  else if (state.hasTranscript) selectTips(tips.ready);
+  else selectTips(stage === 'absent' ? tips.absent : tips.start);
+  if (!state.hasTranscript) showTranscriptStatus(stage);
+  element('task').classList.toggle('complete', stage === 'completed');
   element('task').hidden = !labels[stage] || (busy && !requested && stage !== 'clearing');
   element('cancel').hidden = !waiting || ['cancelling', 'saving_summary'].includes(stage);
-  const known = Number.isFinite(progress);
-  summaryStatus.className = stage === 'failed' ? 'error' : '';
-  summaryStatus.textContent = (labels[stage] || '') + (known ? ' · ' + Number((progress * 100).toFixed(1)) + '%' : '');
-  const bar = element('progress');
-  bar.hidden = !waiting;
-  if (known) bar.value = progress;
-  else bar.removeAttribute('value');
-  const hint = stage === 'summarizing' ? '请求已发出，取消不保证撤销已产生的费用。' :
-    waiting ? '切换标签页或关闭侧边栏后仍会继续。' : '';
+  element('progress').hidden = !waiting;
+  showStage(stage, progress);
+  const hint = stage === 'summarizing' ? '请求已发出，取消不保证撤销已产生的费用。' : '';
   element('detail').textContent = detail && detail !== labels[stage] ? detail : hint;
 }
 
 function showFailure(error) {
   element('retry').disabled = false;
-  summarizeButton.disabled = !current.context;
-  summarizeButton.setAttribute('aria-busy', 'false');
-  summarizeButton.querySelector('span').textContent = '总结视频';
+  setSummaryAction({ disabled: !current.context, cached: !element('summary').hidden });
+  selectTips(current.video ? tips.ready : tips.start);
+  element('task').classList.remove('complete');
+  if (!current.context && ['NOT_VIDEO', 'TAB_ACCESS'].includes(error?.code)) {
+    status.textContent = message(error);
+    element('task').hidden = true;
+    return;
+  }
   element('task').hidden = false;
   element('cancel').hidden = element('progress').hidden = true;
-  summaryStatus.className = 'error';
-  summaryStatus.textContent = '任务失败';
+  showStage('failed');
   element('detail').textContent = message(error);
   if (!current.video) status.textContent = '';
 }
@@ -140,10 +195,10 @@ async function load(action = 'inspect') {
   const snapshot = { revision: 0 };
   current = snapshot;
   resetContent();
-  element('retry').disabled = summarizeButton.disabled = true;
-  element('video').hidden = element('task').hidden = element('note').hidden = true;
-  summarizeButton.setAttribute('aria-busy', 'false');
-  summarizeButton.querySelector('span').textContent = '总结视频';
+  selectTips(tips.start);
+  element('retry').disabled = true;
+  element('video').hidden = element('task').hidden = true;
+  setSummaryAction({ disabled: true });
   status.className = '';
   status.textContent = '正在识别当前视频…';
   try {
@@ -151,7 +206,7 @@ async function load(action = 'inspect') {
     if (snapshot !== current) return;
     snapshot.tab = tab;
     if (!tab?.url) {
-      throw new SubtitleError('TAB_ACCESS', '请在 B 站视频页点击工具栏中的扩展图标，允许读取当前视频。');
+      throw new SubtitleError('TAB_ACCESS', '请在 B 站视频页点击工具栏中的 ClipNotes，允许读取当前视频。');
     }
     const context = await resolveTab(tab);
     if (snapshot !== current) return;
@@ -213,6 +268,8 @@ function referenceButton(snapshot, { segment, description }) {
 
 function showSummary(snapshot, { coreIdea, sections }) {
   element('core-idea').textContent = coreIdea;
+  const count = sections.reduce((sum, section) => sum + section.references.length, 0);
+  element('summary-meta').textContent = `${sections.length} 节 · ${count} 条引用`;
   element('sections').replaceChildren(...sections.map((section, index) => {
     const article = document.createElement('article');
     const heading = textElement('h2', section.title);

@@ -130,6 +130,42 @@ const waitStatus = text => waitPanel(text, `document.querySelector('#summary-sta
 async function openPanel(tab) {
   await call('Extensions.triggerAction', { id, targetId: tab.targetId });
   ui = await attach((await pageOf('sidepanel.html')).targetId);
+  // The target can be announced before the new document has an execution context.
+  // Wait on a read only, never retry a click or a task request.
+  await until('sidebar document', async () => {
+    try {
+      return await panel("document.readyState !== 'loading' && !!document.getElementById('summary-status')");
+    } catch (error) {
+      if (error.message.includes('Cannot find default execution context')) return false;
+      throw error;
+    }
+  });
+}
+
+async function checkPanel() {
+  const brand = await panel("chrome.runtime.getManifest().name");
+  assert.equal(brand, 'ClipNotes');
+  assert.equal(await panel("document.querySelector('h1').textContent.trim()"), brand);
+  assert.equal(await panel("document.title"), brand);
+  const tip = await panel("document.querySelector('#tip-text').innerText");
+  assert.ok(tip);
+  await click('#next-tip');
+  assert.notEqual(await panel("document.querySelector('#tip-text').innerText"), tip);
+  assert.ok(await panel("document.querySelector('#note').innerText.includes('费用') && !document.querySelector('#note').hidden"));
+
+  const colors = [];
+  for (const value of ['light', 'dark']) {
+    await call('Emulation.setEmulatedMedia', { features: [
+      { name: 'prefers-color-scheme', value },
+      { name: 'prefers-reduced-motion', value: 'reduce' },
+    ] }, ui);
+    await waitPanel(value, `matchMedia('(prefers-color-scheme: ${value})').matches && matchMedia('(prefers-reduced-motion: reduce)').matches`);
+    colors.push(await panel('getComputedStyle(document.documentElement).backgroundColor'));
+    assert.equal(await panel('document.getAnimations().length'), 0);
+    assert.ok(await panel('document.documentElement.scrollWidth <= innerWidth'));
+  }
+  assert.notEqual(colors[0], colors[1]);
+  console.log('ClipNotes: name, tips, cost notice, system themes and reduced motion passed');
 }
 
 // Close the real sidebar, activate a different tab, then return to the video.
@@ -157,6 +193,12 @@ async function checkAsr(tab, pageId, worker) {
   await click('#summarize');
   await waitStatus('正在下载音频');
   assert.ok(await panel("document.querySelector('#progress:not([value])') !== null"));
+  assert.equal(await panel('document.getAnimations().length'), 0);
+  await click('#next-tip');
+  const chosenTip = await panel("document.querySelector('#tip-text').textContent");
+  await task('asrTest.progress()');
+  await waitStatus('45%');
+  assert.equal(await panel("document.querySelector('#tip-text').textContent"), chosenTip);
   await click('#cancel');
   await waitStatus('任务已取消');
   assert.equal(await task('asrTest.cancelled'), 1);
@@ -246,7 +288,7 @@ async function checkSummary(session, video, worker) {
   assert.deepEqual(await host('nativeTest.sent'), sent);
   const result = {
     success: true, core_idea: '模拟核心观点', session_id: 'session-smoke',
-    sections: [{ title: '模拟标题', content: '模拟内容', references: [
+    sections: [{ title: '用于检查窄侧栏中章节编号和多行标题排版的长标题', content: '模拟内容', references: [
       { segment_id: cue.id, description: '点击定位原字幕' },
     ] }],
   };
@@ -254,6 +296,12 @@ async function checkSummary(session, video, worker) {
   await waitStatus('总结完成');
   assert.equal(await panel("document.querySelector('#core-idea').textContent"), '模拟核心观点');
   assert.equal(await panel("document.querySelector('article p').textContent"), '模拟内容');
+  assert.equal(await panel("document.querySelector('#summary-meta').textContent"), '1 节 · 1 条引用');
+  assert.ok(await panel(`(() => {
+    const number = document.createRange();
+    number.selectNodeContents(document.querySelector('article h2 span'));
+    return number.getClientRects().length === 1 && document.documentElement.scrollWidth <= innerWidth;
+  })()`));
   const player = "document.querySelector('.bpx-player-video-wrap :is(video, bwp-video), #bilibili-player :is(video, bwp-video)')";
   await until('player metadata', () => evaluate(session, player + '?.readyState > 0'));
   await evaluate(session, player + '.pause()');
@@ -305,6 +353,7 @@ try {
     "document.querySelector('#retry')?.disabled === false && document.querySelector('#status').textContent"
   ), 65000);
   console.log(status);
+  if (mockSummary) await checkPanel();
   if (referenceDir === '--no-subtitles' || mockAsr || realAsr) {
     assert.match(status, /未提供当前分 P 的独立字幕/);
     assert.equal(await panel("document.querySelectorAll('footer button:disabled').length"), 2);
