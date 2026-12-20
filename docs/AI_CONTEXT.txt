@@ -4,7 +4,7 @@
 
 [版本与目录]
 
-正式标签 v1.2.0 的扩展名是「B 站字幕与总结」。codex/sidepanel-refresh 分支显示 ClipNotes，像素侧栏、模型预加载和短时复用尚未发布。两个 manifest 的版本均为 1.2.0。排障时核对分支、提交、加载目录和实际扩展 ID，不能只看版本号。
+main 的扩展名为 ClipNotes，包含像素侧栏、模型预加载和短时复用。旧标签 v1.2.0 的扩展名是「B 站字幕与总结」。两个 manifest 的版本均为 1.2.0。排障时核对分支、提交、加载目录和实际扩展 ID，不能只看版本号。
 
 extension/ 是 Chrome 116+ 直接加载的目录，内含 manifest.json 和 asr/vendor/，无需构建。asr-poc/ 是独立实验，不参与扩展运行。导出已有字幕不依赖 Python 或 Harness。
 同目录更新时等任务结束，关闭侧栏，在 chrome://extensions/ 点「重新加载」，再从视频页点扩展图标。换目录先停用旧副本。不同扩展 ID 的缓存相互独立，更换 ID 或更新本机程序需重新注册。
@@ -15,7 +15,7 @@ extension/ 是 Chrome 116+ 直接加载的目录，内含 manifest.json 和 asr/
 extension/sidepanel.js、extension/tab.js
   识别当前 B 站视频与分 P，展示字幕、进度和总结，提供导出、取消、清缓存和引用跳转。
   点扩展图标即可读取可用字幕，无需开播放器字幕或刷新。悬停引用预览原文，点击跳到相应片段。
-  开发版使用 extension/pixels/，跟随系统浅深色和减少动态效果偏好。小贴士可用 Tab 和回车切换，进度刷新不应重置提示。
+  ClipNotes 使用 extension/pixels/，跟随系统浅深色和减少动态效果偏好。小贴士可用 Tab 和回车切换，进度刷新不应重置提示。
 
 extension/background.js、extension/offscreen.js、extension/lib/jobs.js
   Service Worker 管理离屏文档、音轨请求规则、Native Messaging 端口与通知。离屏文档调度任务和音频解码，通过 BroadcastChannel 传递进度，侧栏从 IndexedDB 读取内容。
@@ -37,7 +37,7 @@ extension/asr/ 下的 index.js、audio.js、decode.js、worker.js（接口见 ex
   仅支持普通视频的公开 DASH AAC 音轨。下载完整分 P，在本机解码、转写，不上传音频。长视频耗时和内存取决于时长及设备。首次从 Hugging Face 下载约 79 MB 的 Whisper Base.en 权重。
   模型只识别英语，不自动检测语言。中文无字幕视频可能被误转成英文，即使生成中文总结也不能视为内容验证成功。已有中文字幕可直接读取。
   当前没有仅转写按钮。转写完成自动进入总结，若失败仍可导出文字稿。
-  开发版在音轨通过校验并收到可读响应后，允许加载模型与下载、解码重叠。仅成功且空闲的模型可在同一后台页面保留最多 60 秒。区别浏览器权重缓存、内存中的模型与按分 P 保存的文字稿。
+  ClipNotes 在音轨通过校验并收到可读响应后，允许加载模型与下载、解码重叠。仅成功且空闲的模型可在同一后台页面保留最多 60 秒。区别浏览器权重缓存、内存中的模型与按分 P 保存的文字稿。
   测速分别记录字幕查询、音轨下载与解码、冷启动或热复用、转写、总结和端到端耗时。并行阶段有重叠，不能直接累加。
 
 [本机程序与费用]
