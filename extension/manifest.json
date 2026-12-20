@@ -4,7 +4,14 @@
   "version": "1.2.0",
   "description": "读取 B 站视频字幕，无独立字幕时用本机 Whisper 转写英文语音。后台生成总结，缓存文字稿并按引用跳转。",
   "minimum_chrome_version": "116",
-  "icons": { "96": "icon.png" },
+  "icons": {
+    "16": "pixels/icon-16.png",
+    "24": "pixels/icon-24.png",
+    "32": "pixels/icon-32.png",
+    "48": "pixels/icon-48.png",
+    "96": "icon.png",
+    "128": "pixels/icon-128.png"
+  },
   "permissions": [
     "activeTab", "scripting", "sidePanel", "nativeMessaging",
     "offscreen", "notifications", "declarativeNetRequestWithHostAccess"
@@ -21,7 +28,15 @@
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; worker-src 'self';"
   },
-  "action": { "default_title": "打开 ClipNotes" },
+  "action": {
+    "default_title": "打开 ClipNotes",
+    "default_icon": {
+      "16": "pixels/icon-16.png",
+      "24": "pixels/icon-24.png",
+      "32": "pixels/icon-32.png",
+      "48": "pixels/icon-48.png"
+    }
+  },
   "background": { "service_worker": "background.js", "type": "module" },
   "side_panel": { "default_path": "sidepanel.html" }
 }

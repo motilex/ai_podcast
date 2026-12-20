@@ -15,7 +15,7 @@
       max-width: 1120px;
       padding: 36px 40px;
     }
-    main, .row, .labels, .meter, header, .scale { display: flex; align-items: center; }
+    main, .row, .labels, .meter, header, .scale, .icons { display: flex; align-items: center; }
     header, .labels, .meter { justify-content: space-between; gap: 8px; }
     header { flex-wrap: wrap; margin-bottom: 28px; }
     h1, h2, p, figure { margin: 0; }
@@ -27,7 +27,7 @@
     header p, .tag, .swatches, small { font: 600 14px/20px ui-monospace, monospace; }
     header p { padding: 7px 13px; background: #ffcf54; border: 2px solid; box-shadow: 3px 3px #241e3c; }
     main { gap: 22px; align-items: stretch; flex-wrap: wrap; }
-    figure, .meter { flex: 1 1 260px; background: #fff; border: 2px solid; box-shadow: 4px 4px #241e3c; }
+    figure, .meter, .icons { flex: 1 1 260px; background: #fff; border: 2px solid; box-shadow: 4px 4px #241e3c; }
     .stage {
       display: grid;
       height: 240px;
@@ -42,10 +42,13 @@
     .tag { background: #dcd4ff; padding: 3px 6px; }
     .scale { gap: 19px; padding: 0 18px; background: #241e3c; color: #fffaf0; height: 84px; }
     .scale small { color: #dcd4ff; }
-    .meter { flex-basis: 100%; gap: 24px; padding: 18px; flex-wrap: wrap; }
+    .meter, .icons { flex-basis: 100%; gap: 24px; padding: 18px; flex-wrap: wrap; }
     .meter > div { flex: 1 1 350px; }
     .meter strong { font: bold 22px/1 ui-monospace, monospace; }
     .meter small { color: #494172; }
+    .icons .scale { flex: 1 1 180px; gap: 10px; font-weight: 600; }
+    .icons .light { background: #fffaf0; color: #241e3c; }
+    .icons .scale img:last-child { margin-left: auto; }
     .palette { margin-top: 30px; }
     .swatches { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; margin-top: 13px; }
     .swatches span { text-align: center; font-size: 12px; }
@@ -69,7 +72,7 @@
       <img class="word" src="../extension/pixels/wordmark.svg" alt="ClipNotes">
       <h1>像素素材板</h1>
     </div>
-    <p>04 ASSETS / 12 COLORS</p>
+    <p>05 ASSETS / 12 COLORS</p>
   </header>
   <main>
     <figure>
@@ -99,6 +102,25 @@
         <progress class="pixel-meter" value="0.45" max="1" aria-label="进度展示"></progress>
       </div>
       <strong>45%</strong><small>20 CELLS<br>meter.css</small>
+    </section>
+    <section class="icons">
+      <h2>05　Chrome 图标</h2>
+      <!-- PNGs use integer scaling on a transparent square. Use player-16.svg
+           for 16/32, and center player.svg at 24×20, 48×40, 96×80 or 120×100 for 24/48/96/128. -->
+      <div class="row">
+        <img src="../extension/pixels/player-16.svg" width="64" height="64" alt="放大的小尺寸像素播放器">
+        <small>player-16.svg<br>16 / 32 px</small>
+      </div>
+      <div class="scale light">
+        <img src="../extension/pixels/icon-16.png" srcset="../extension/pixels/icon-32.png 2x" alt="">
+        ClipNotes
+        <img src="../extension/pixels/icon-48.png" srcset="../extension/icon.png 2x" alt="浅色背景">
+      </div>
+      <div class="scale">
+        <img src="../extension/pixels/icon-16.png" srcset="../extension/pixels/icon-32.png 2x" alt="">
+        ClipNotes
+        <img src="../extension/pixels/icon-48.png" srcset="../extension/icon.png 2x" alt="深色背景">
+      </div>
     </section>
   </main>
   <section class="palette">
