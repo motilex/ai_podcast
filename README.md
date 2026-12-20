@@ -1,11 +1,35 @@
-# ClipNotes
+# 视频总结
 
-在 Chrome 侧边栏阅读 Bilibili 视频字幕，导出带时间戳的文字稿，或用 DeepSeek Harness 生成中文分节总结。点击总结里的引用时间，即可跳到原片核对上下文。
+![ClipNotes 的像素小助手带着 00:42 的时间戳空降到城市上空](./docs/images/cover.svg)
+
+**「我记得他讲过这件事……到底在第几分钟？」**
+
+用 **ClipNotes** 在 Chrome 侧边栏读 B 站字幕，让 DeepSeek Harness 把长视频整理成中文分节笔记。想听原话，点一下引用时间戳就能「空降」回去。
+
+[安装扩展](#安装扩展) · [导出字幕](#导出已有字幕) · [配置总结](#启用视频总结可选) · [架构](#项目架构) · [隐私](#数据与权限)
+
+| ![播放器弹出 CC 字幕](./docs/images/read.svg) | ![像素小助手在笔记本上划重点](./docs/images/notes.svg) | ![鼠标点击时间戳 00:42](./docs/images/seek.svg) |
+| :--- | :--- | :--- |
+| **字幕就位**<br>打开视频，点扩展图标。无需手动开启播放器字幕。 | **划个重点**<br>点「总结视频」生成中文笔记。关掉侧栏也能继续。 | **一键空降**<br>悬停在引用上看原文，点时间戳回听原话和上下文。 |
 
 > [!NOTE]
-> **ClipNotes 是本地开发版的新名称。像素侧栏和本次转写优化尚未发布。** 已发布的 [v1.2.0](https://github.com/motilex/ai_podcast/tree/v1.2.0) 仍显示「B 站字幕与总结」。两者的清单版本号均为 `1.2.0`，请通过扩展名称和加载目录区分。
+> **这里展示的是开发分支的 ClipNotes。** 像素侧栏和本次转写优化尚未发布。[正式版 v1.2.0](https://github.com/motilex/ai_podcast/tree/v1.2.0) 仍显示「B 站字幕与总结」。两者的清单版本号均为 `1.2.0`，请通过扩展名称和加载目录区分。
 
-扩展优先读取 B 站已有的字幕，包括可用的翻译字幕。没有独立字幕时，可在本机用 Whisper 转写英文音频。处理期间可以关闭侧边栏，稍后回到同一分 P 查看进度或缓存结果。
+<details>
+<summary>看看实际侧栏 · 系统浅色与深色模式</summary>
+
+两张截图来自同一段[圆桌访谈](https://www.bilibili.com/video/BV1haUTz5E2N/)。扩展读到了 428 条中文 CC 字幕，可以直接导出文字稿。
+
+<p align="center">
+  <img width="42%" src="./docs/images/sidebar-light.png" alt="浅色侧栏，显示中文字幕预览、导出和总结按钮">
+  <img width="42%" src="./docs/images/sidebar-dark.png" alt="深色侧栏，同一视频的字幕预览、缓存状态和操作提示">
+</p>
+
+</details>
+
+## 开始前
+
+扩展优先读取 B 站已有的字幕，包括可用的翻译字幕。没有独立字幕时，当前的本机转写模型**只适合英语原声**。
 
 | 想做什么 | 需要准备什么 |
 | --- | --- |
@@ -18,9 +42,9 @@
 
 ## 安装扩展
 
-1. 登录有仓库访问权限的 GitHub 账号，[下载正式版 v1.2.0 源码包](https://github.com/motilex/ai_podcast/archive/refs/tags/v1.2.0.zip)并解压到长期保留的目录。如果已有目标版本的 Git 工作目录或 ClipNotes 本地源码，可跳过下载。
+1. 登录有仓库访问权限的 GitHub 账号，[下载正式版 v1.2.0 源码包](https://github.com/motilex/ai_podcast/archive/refs/tags/v1.2.0.zip)并解压到长期保留的目录。若要体验截图里的 ClipNotes，可改用[开发分支源码包](https://github.com/motilex/ai_podcast/archive/refs/heads/codex/sidepanel-refresh.zip)。已有目标版本的 Git 工作目录可跳过下载。
 2. 在 Chrome 地址栏打开 `chrome://extensions/`，开启「开发者模式」。
-3. 点击「加载已解压的扩展程序」，选择源码中的 [`extension/`](./extension/) 目录。核对扩展卡片上的名称。正式版显示「B 站字幕与总结」，本地开发版显示「ClipNotes」。
+3. 点击「加载已解压的扩展程序」，选择源码中的 [`extension/`](./extension/) 目录。核对扩展卡片上的名称。正式版显示「B 站字幕与总结」，开发版显示「ClipNotes」。
 
 所选目录应直接包含 [`manifest.json`](./extension/manifest.json) 和[本地转写模块](./extension/asr/README.md)，请保留其中的 `asr/vendor/` 运行库。运行 Whisper 无需安装 Python 或配置 `asr-poc/`。
 
@@ -69,7 +93,15 @@
 2. 保持 Chrome 运行。侧边栏会显示音轨下载、模型加载、解码和转写进度。首次下载的模型文件会缓存在浏览器中。
 3. 转写完成后，扩展先保存文字稿，再自动请求总结。当前版本没有单独的「仅转写」按钮。如果总结失败，仍可导出已保存的文字稿。再次点击「总结视频」会复用这份文字稿。
 
-在**未发布的本地开发版**中，公开音轨通过校验并收到可读响应后，模型加载可与音轨下载和解码同时进行。成功转写后，同一后台页面会保留一个空闲模型最多 60 秒供下一次任务复用。模型文件缓存、已加载的模型和每个分 P 的文字稿缓存各自独立。
+在**未发布的开发版**中，公开音轨通过校验并收到可读响应后，模型加载可与音轨下载和解码同时进行。成功转写后，同一后台页面会保留一个空闲模型最多 60 秒供下一次任务复用。模型文件缓存、已加载的模型和每个分 P 的文字稿缓存各自独立。
+
+## 项目架构
+
+![从 B 站视频页到侧栏的完整流程，包含分 P 缓存、字幕读取、本机英文转写、文字稿导出、Harness 总结和引用跳转](./docs/images/architecture.svg)
+
+[查看大图](./docs/images/architecture.svg) · [后台任务](./extension/lib/jobs.js) · [字幕选择](./extension/lib/bilibili.js) · [本地转写](./extension/asr/README.md) · [本机通信](./harness-poc/README.md#chrome-native-messaging-v01)
+
+**引用为什么能跳回原句？** 每条字幕或转写片段都有编号和起止时间。模型返回引用的片段编号，[扩展](./extension/lib/harness.js)用它查找本机保存的时间戳。编号有效也不能保证总结准确，点回原片就能核对上下文。
 
 ## 后台任务和缓存
 
@@ -103,7 +135,10 @@
 
 [扩展源码](./extension/)负责字幕读取、导出和引用跳转。[本机程序](./harness-poc/)负责请求校验、模型调用和会话管理。两者使用 `com.ai_podcast.harness` 通信。
 
-本地开发版的[像素素材板](./docs/pixel-board.html)可直接用浏览器打开。播放器、字幕气泡、小助手、字标和原生 `<progress>` 样式均在 [`extension/pixels/`](./extension/pixels/) 中，无需安装字体或构建工具。
+开发版的[像素素材板](./docs/pixel-board.html)可直接用浏览器打开。播放器、字幕气泡、小助手、字标和原生 `<progress>` 样式均在 [`extension/pixels/`](./extension/pixels/) 中，无需安装字体或构建工具。
+
+<details>
+<summary>展开离线回归、命令行导出与 Chrome 测试步骤</summary>
 
 在仓库根目录运行离线测试。第一条命令需要 Node.js 22 或更高版本，第二条需要支持 `compression.zstd` 的 Python。两组测试均不发送付费请求。
 
@@ -120,7 +155,7 @@ node scripts/export.mjs "https://www.bilibili.com/video/BV1A4iXBGEnM/"
 
 命令行保留原语言 AI 字幕导出模式。可用 [verify.mjs](./scripts/verify.mjs) 将 JSON 和同名 TXT 与 B 站原始字幕逐条比较。
 
-### 正式 ASR 冒烟测试
+### 在 Chrome 验证真实英文转写
 
 Chrome 149 及以上版本可运行 [chrome-smoke.mjs](./scripts/chrome-smoke.mjs)。以下命令在独立的 Chrome 配置中直接加载仓库的 `extension/`，使用[约 65 秒的英文演讲 P28](https://www.bilibili.com/video/BV1U441197iJ/?p=28) 和真实 Whisper 模型。测试需要联网，结束后删除测试浏览器配置和导出文件。
 
@@ -130,7 +165,7 @@ node scripts/chrome-smoke.mjs --real-asr
 
 脚本在点击前阻断测试浏览器内的总结端口和本机通信。它先取消一次音轨下载，再检查实际转写进度、文字稿写入、重建离屏文档后的缓存恢复和 JSON/TXT 导出。测试中的 `ASR smoke stopped before Harness` 表示已在付费调用前按预期停止。若样本新增字幕或分 P 变动，先核对样本。
 
-### 其他开发测试
+### 校验字幕与模拟测试
 
 下方两种模拟测试仅使用移除了本机通信权限的独立扩展副本。`--mock-asr` 还会模拟转写，用于验证取消和关闭侧边栏后恢复进度。正式扩展不加载这些测试文件。
 
@@ -139,3 +174,5 @@ node scripts/verify.mjs exports/BV1A4iXBGEnM-P1.json
 node scripts/chrome-smoke.mjs "https://www.bilibili.com/video/BV1A4iXBGEnM/" --mock-summary
 node scripts/chrome-smoke.mjs --mock-asr
 ```
+
+</details>

@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="352" viewBox="0 0 1200 352" role="img" aria-labelledby="title desc">
+  <title id="title">视频总结 · ClipNotes</title>
+  <desc id="desc">星空下，戴耳机的小助手乘着黄色降落伞，带着 00:42 的时间戳飞向城市。</desc>
+  <defs>
+    <g id="assistant">
+      <!-- Antenna and star -->
+      <path fill="#241e3c" d="M10 0h3v1h1v1h1v2h-1v1h-1v2h-2V6h-1V5H9V4H8V2h1V1h1z"/>
+      <path fill="#f38845" d="M10 1h3v1h1v2h-2v1h-2V4H9V2h1z"/>
+      <path fill="#ffcf54" d="M10 1h3v2h-1v1H9V2h1zM27 3h1v2h2v1h-2v2h-1V6h-2V5h2z"/>
+      <path fill="#fff" d="M10 2h1v1h-1z"/>
+      <!-- Boots, body, raised hand -->
+      <path fill="#241e3c" d="M6 19h17v1h1v6h-2v1h-1v3h-6v-2h-3v2H6v-4H4v-1H3v-4h1v-1h2zM22 21v-3h2v-2h2v-2h1v-1h2v2h2v4h-1v2h-2v1h-3v2h-3z"/>
+      <path fill="#7354d8" d="M7 27h4v2H7zM16 27h4v2h-4zM21 21h2v-2h2v-2h1v4h-2v2h-3zM5 21h3v4H5z"/>
+      <path fill="#a690ff" d="M4 22h2v2H4zM7 27h3v1H7zM16 27h3v1h-3z"/>
+      <path fill="#168479" d="M8 20h13v5h-1v1h-2v1h-8v-1H8zM26 17h4v2h-1v1h-3z"/>
+      <path fill="#50dfba" d="M9 21h11v4h-2v1h-8v-1H9zM26 16h2v-2h1v2h1v2h-1v1h-3z"/>
+      <path fill="#241e3c" d="M12 22h5v3h-5z"/>
+      <path fill="#ffcf54" d="M13 23h3v1h-3z"/>
+      <!-- Mint helmet and lilac headphones -->
+      <path fill="#241e3c" d="M8 6h12v1h2v1h2v2h1v2h1v6h-1v1h-2v1h-2v1H7v-1H5v-1H3v-1H2v-6h1v-2h1V8h2V7h2z"/>
+      <path fill="#168479" d="M8 7h12v1h2v1h1v9h-2v1h-2v1H9v-1H6V9h1V8h1z"/>
+      <path fill="#50dfba" d="M8 7h11v1h2v1h1v8h-2v1h-1v1H9v-1H6V9h1V8h1z"/>
+      <path fill="#fffaf0" d="M8 7h9v1H8v1H7v2H6V9h1V8h1zM18 8h1v1h-1z"/>
+      <path fill="#241e3c" d="M9 10h11v1h1v1h1v4h-1v1h-1v1H9v-1H8v-1H7v-4h1v-1h1zM5 11h1v8H5zM23 11h1v8h-1z"/>
+      <path fill="#494172" d="M9 11h4v1h-3v1H9v1H8v-2h1z"/>
+      <path fill="#7354d8" d="M3 12h2v6H3zM24 12h1v6h-1z"/>
+      <path fill="#a690ff" d="M3 12h2v4H3zM24 12h1v4h-1z"/>
+      <path fill="#dcd4ff" d="M3 12h1v2H3zM24 12h1v1h-1z"/>
+      <!-- Eyes, cheeks and smile -->
+      <path fill="#50dfba" d="M10 12h2v3h-2zM17 12h2v3h-2zM13 15h1v1h1v-1h1v1h-1v1h-1v-1h-1z"/>
+      <path fill="#fff" d="M10 12h1v1h-1zM17 12h1v1h-1zM26 16h1v1h-1z"/>
+      <path fill="#ff829f" d="M9 15h2v1H9zM18 15h2v1h-2z"/>
+    </g>
+    <g id="wordmark">
+      <g fill="#50dfba" fill-rule="evenodd">
+        <path d="M2 0h4v1h1v2H5V2H2v5h3V6h2v2H6v1H2V8H1V7H0V2h1V1h1z"/>
+        <path d="M8 0h3v7h1v2h-2V8H9V2H8zM13 0h2v2h-2zM13 3h2v6h-2z"/>
+        <path d="M16 3h5v1h1v4h-1v1h-3v2h-2zM18 5v2h2V5z"/>
+        <path d="M24 0h2v1h1v1h1v1h1v1h1V0h2v9h-2V8h-1V7h-1V6h-1V5h-1v4h-2z"/>
+        <path d="M34 3h4v1h1v4h-1v1h-4V8h-1V4h1zM35 5v2h2V5z"/>
+        <path d="M41 1h2v2h2v2h-2v2h2v2h-3V8h-1V5h-1V3h1z"/>
+        <path d="M47 3h4v1h1v3h-4v1h4v1h-5V8h-1V4h1zM48 5v1h2V5z"/>
+        <path d="M54 3h5v2h-4v1h4v1h1v1h-1v1h-6V8h4V7h-3V6h-1V4h1z"/>
+      </g>
+    </g>
+    <path id="shine" d="M2 0h1v2h2v1H3v2H2V3H0V2h2z"/>
+    <path id="cloud" d="M0 9h4V7h7V5h6V2h4V0h7v2h4v3h4v2h6v2h5v2H0z"/>
+    <pattern id="windows" width="5" height="7" patternUnits="userSpaceOnUse">
+      <path fill="#66559c" d="M1 1h2v3H1z"/>
+    </pattern>
+    <linearGradient id="sky" x2="1" y2="0">
+      <stop stop-color="#241e3c"/><stop offset=".52" stop-color="#332762"/><stop offset="1" stop-color="#6955bb"/>
+    </linearGradient>
+  </defs>
+  <g transform="scale(4)" shape-rendering="crispEdges">
+    <path fill="url(#sky)" d="M0 0h300v88H0z"/>
+    <!-- Pixel horizon and distant cloud banks -->
+    <path fill="#56469a" d="M0 83h76v-4h33v-4h26v-4h16v-4h18v-4h14v-4h22v-3h18v-3h18v-4h16v-4h20v-4h23v47H0z"/>
+    <path fill="#8b73e2" d="M85 87h30v-4h19v-3h17v-4h17v-3h12v-4h13v-4h21v-3h14v-4h17v-4h15v-3h18v-3h22v40H85z"/>
+    <g fill="#a690ff">
+      <use xlink:href="#cloud" x="147" y="57"/><use xlink:href="#cloud" x="264" y="34"/>
+      <use xlink:href="#cloud" x="245" y="48"/>
+    </g>
+    <g fill="#dcd4ff">
+      <path d="M167 59h8v2h4v2h-5v-2h-7zM285 34h7v2h4v2h-6v-2h-5z"/>
+      <use xlink:href="#cloud" x="135" y="67"/>
+      <use xlink:href="#cloud" x="276" y="49"/>
+    </g>
+    <path fill="#ff9caf" d="M152 88v-3h16v-3h7v-4h16v-4h21v-3h9v-3h10v-4h13v-2h16v-2h23v-4h17v32z"/>
+    <path fill="#ffcf87" d="M196 88v-5h15v-4h14v-4h23v-3h14v-5h22v-4h16v25z"/>
+    <!-- Stars and shooting stars -->
+    <g fill="#dcd4ff">
+      <path d="M6 14h1v1H6zM49 8h1v1h-1zM83 14h1v1h-1zM22 66h1v1h-1zM59 72h1v1h-1zM108 60h1v1h-1zM123 9h1v1h-1zM149 40h1v1h-1zM173 11h1v1h-1zM194 28h1v1h-1zM208 42h1v1h-1zM260 5h1v1h-1zM293 19h1v1h-1zM272 29h1v1h-1zM166 51h1v1h-1z"/>
+      <use xlink:href="#shine" x="135" y="19"/><use xlink:href="#shine" x="7" y="51"/>
+      <use xlink:href="#shine" x="278" y="21"/><use xlink:href="#shine" x="155" y="8"/>
+    </g>
+    <g fill="#ffcf54">
+      <use xlink:href="#shine" x="15" y="7"/><use xlink:href="#shine" x="132" y="64"/>
+      <use xlink:href="#shine" x="186" y="34"/>
+      <path d="M196 11h2v2h-2zM161 29h2v2h-2zM109 73h2v2h-2z"/>
+    </g>
+    <path fill="#a690ff" d="M177 23h4v-2h4v-2h4v-2h4v1h-3v2h-4v2h-4v2h-5zM273 12h5v-2h5V8h5v1h-4v2h-5v2h-6z"/>
+    <path fill="#fffaf0" d="M174 23h5v2h-5zM271 12h5v2h-5z"/>
+    <!-- Skyline -->
+    <path fill="#443778" d="M0 80h14v-4h9v3h8v-6h4v-2h2v2h6v9h17v-3h8v4h14v-6h10v3h36v-4h11v-4h6v3h9v7h11v-9h6v4h6v3h4V70h12v7h11v-4h9v8h14v-6h12v-5h4v-4h3v4h6v3h12v-8h13v2h7v-6h10v9h7v18H0z"/>
+    <path fill="#241e3c" d="M0 74h9v9h12v-2h8v3h13v-4h10v-4h6v4h6v3h14v-8h4v-3h5v3h5v5h6v-2h5v-7h3v7h4v5h10v-3h9v5h19v-4h7v-3h6v9h13v-5h16v-9h6v-3h6v3h5v11h10v-5h10v6h9v-6h11v3h11v-4h4v-4h9v-6h4v-4h2v4h5v5h9v-5h9v20H0z"/>
+    <path fill="url(#windows)" d="M0 76h8v12H0zM81 77h10v11H81zM192 75h14v13h-14zM271 70h10v18h-10zM293 70h7v18h-7z"/>
+    <path fill="#ffcf54" d="M1 78h2v3H1zM26 84h2v2h-2zM53 82h3v2h-3zM84 74h1v1h-1zM86 78h2v3h-2zM104 69h1v2h-1zM156 81h2v2h-2zM196 78h2v3h-2zM201 85h2v2h-2zM221 82h2v2h-2zM276 71h2v3h-2zM276 78h2v3h-2zM296 78h2v3h-2z"/>
+    <!-- Parachute, cords and passenger -->
+    <g transform="translate(191 5)">
+      <path fill="none" stroke="#fffaf0" stroke-width="1" d="M3 24l26 26M24 24l8 23M53 24l-6 23M75 24L49 52"/>
+      <path fill="#241e3c" d="M0 28v-9h2v-4h3v-4h4V8h6V5h6V3h7V1h7V0h10v1h7v2h7v2h6v3h5v3h4v4h3v5h2v8h-5v-2h-4v-2H59v2h-4v2h-5v-2h-5v-2H34v2h-5v2h-5v-2h-4v-2H9v2H5v2z"/>
+      <path fill="#f38845" d="M2 25v-6h2v-4h3v-3h4V9h6V6h7V4h8V3h15v1h9v2h7v3h5v3h4v3h3v5h2v5h-2v-2h-5v-1H58v2h-5v1h-2v-2h-5v-1H33v2h-5v1h-3v-2h-4v-1H8v2H4v1z"/>
+      <path fill="#ffcf54" d="M3 19h2v-4h3v-3h4V9h5V7h7V5h8V3h15v2h8v2h7v2h5v3h4v3h2v4H57v2h-3v2h-3v-2h-5v-2H32v2h-5v2h-2v-2h-3v-2H7v2H3z"/>
+      <path fill="#fffaf0" d="M17 22v-6h2v-4h3V9h3V7h4V5h4v3h-3v3h-2v4h-2v6h-2v2h-3v-1zM45 4h4v2h4v2h3v3h3v4h2v7h-3v2h-4v-6h-1v-5h-2V9h-3V7h-3zM9 14h3v-3h5v1h-3v3H9z"/>
+      <path fill="#ff829f" d="M38 9h3v3h3v3h-3v3h-3v-3h-3v-3h3z"/>
+      <use xlink:href="#assistant" transform="translate(17 28) scale(1.5)"/>
+    </g>
+    <g transform="translate(257 43)">
+      <path fill="#241e3c" d="M2 0h31v1h2v2h1v10h-1v2h-2v1H8v1H6v1H3v-2h1v-2H1v-1H0V2h2z"/>
+      <path fill="#fffaf0" d="M2 2h31v10h-2v1H7v2H5v-3H2z"/>
+      <g transform="translate(4 4)" fill="#241e3c">
+        <g fill-rule="evenodd">
+      <path d="M1 0h3v1h1v5H4v1H1V6H0V1h1zM1 1v5h3V1zM7 0h3v1h1v5h-1v1H7V6H6V1h1zM7 1v5h3V1z"/>
+      <path d="M13 1h1v1h-1zM13 5h1v1h-1zM16 0h1v4h2V1h1v3h1v1h-1v2h-1V5h-3zM22 1h1V0h3v1h1v2h-1v1h-1v1h-1v1h3v1h-5V6h1V5h1V4h1V3h1V1h-3v1h-1z"/>
+    </g>
+      </g>
+    </g>
+    <use xlink:href="#wordmark" transform="translate(18 49) scale(1.25)"/>
+    <path fill="#ffcf54" d="M99 50h2v1h2v1h2v1h2v2h-2v1h-2v1h-2v1h-2z"/>
+  </g>
+  <g font-family="PingFang SC,Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-weight="800" font-size="100" letter-spacing="7">
+    <text x="70" y="168" fill="#18152c">视频总结</text>
+    <text x="66" y="162" fill="#fffaf0">视频总结</text>
+  </g>
+</svg>

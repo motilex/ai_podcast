@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="432" height="200" viewBox="0 0 108 50" role="img" aria-labelledby="title" shape-rendering="crispEdges">
+  <title id="title">播放器弹出 CC 字幕气泡</title>
+  <defs>
+    <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path fill="#cabdff" d="M2 2h1v1H2z"/>
+    </pattern>
+    <path id="spark" d="M3 0h1v2h1v1h2v1H5v1H4v2H3V5H2V4H0V3h2V2h1z"/>
+  </defs>
+  <path fill="#e8e2ff" d="M0 0h108v50H0z"/>
+  <path fill="url(#dots)" d="M0 0h108v50H0z"/>
+  <path fill="#cabdff" d="M22 42h64v2H22zM15 42h4v2h-4zM89 42h4v2h-4z"/>
+  <g transform="translate(24 12) scale(1.5)">
+    <g id="player">
+      <!-- Case, two feet and screen bezel -->
+      <path fill="#241e3c" d="M2 0h20v1h1v1h1v14h-1v1h-1v1h-1v2h-4v-2H7v2H3v-2H2v-1H1v-1H0V2h1V1h1z"/>
+      <path fill="#7354d8" d="M2 1h20v1h1v14h-1v1H2v-1H1V2h1z"/>
+      <path fill="#a690ff" d="M2 1h19v1h1v13h-1v1H2v-1H1V2h1z"/>
+      <path fill="#dcd4ff" d="M2 1h19v1H2v12H1V2h1z"/>
+      <path fill="#241e3c" d="M4 3h16v1h1v8h-1v1H4v-1H3V4h1zM3 14h12v1H3zM17 14h1v1h-1zM19 14h2v1h-2z"/>
+      <path fill="#494172" d="M4 4h5v1H7v1H6v1H5v2H4zM20 9v3h-4v-1h2v-1h1V9z"/>
+      <path fill="#dcd4ff" d="M5 5h1v1H5zM18 7h1v1h-1z"/>
+      <!-- Play key and playback position -->
+      <path fill="#f38845" d="M10 4h1v1h2v1h2v1h1v2h-1v1h-2v1h-2v1h-1z"/>
+      <path fill="#ffcf54" d="M10 4h1v1h2v1h1v1h1v1h-1v1h-2v1h-2z"/>
+      <path fill="#fffaf0" d="M10 5h1v2h-1z"/>
+      <path fill="#50dfba" d="M3 14h5v1H3zM19 14h2v1h-2z"/>
+      <path fill="#fff" d="M8 14h1v2H8z"/>
+    </g>
+  </g>
+  <g transform="translate(54 6) scale(1.75)">
+    <g id="captions">
+      <path fill="#241e3c" d="M2 0h14v1h1v1h1v8h-1v1h-1v1H8v1H6v1H3v-2H2v-1H1v-1H0V2h1V1h1z"/>
+      <path fill="#168479" d="M2 1h14v1h1v8h-1v1H7v1H5v1H4v-2H2v-1H1V2h1z"/>
+      <path fill="#50dfba" d="M2 1h13v1h1v7h-1v1H6v1H5v1H4v-2H2V9H1V2h1z"/>
+      <path fill="#fffaf0" d="M2 1h12v1H2v4H1V2h1z"/>
+      <path fill="#241e3c" d="M4 3h4v2H5v2h3v2H4V8H3V4h1zM11 3h4v2h-3v2h3v2h-4V8h-1V4h1z"/>
+    </g>
+  </g>
+  <path fill="#7354d8" d="M14 25h7v2h-7zM16 19h4v2h-4zM19 21h3v2h-3zM19 29h3v2h-3zM16 31h4v2h-4z"/>
+  <use xlink:href="#spark" fill="#fff" x="22" y="5"/>
+  <use xlink:href="#spark" fill="#7354d8" x="75" y="32"/>
+  <use xlink:href="#spark" fill="#fff" x="88" y="18"/>
+  <path fill="#ff829f" d="M65 32h2v2h-2zM86 9h2v2h-2z"/>
+</svg>

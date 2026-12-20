@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1140" height="864" viewBox="0 0 1140 864" role="img" aria-labelledby="title desc">
+  <title id="title">视频总结的工作流程</title>
+  <desc id="desc">打开侧栏后，后台先检查分 P 的缓存。没有文字稿时先查 B 站字幕，确认无字幕且用户已请求总结才在本机转写英语。文字稿可直接导出。总结请求经本机 Native Host 和 DeepSeek Harness 发送，只有未命中缓存时才调用云端模型。扩展按片段编号解析时间戳，点击即可回到原片。</desc>
+  <defs>
+    <g id="box" shape-rendering="crispEdges">
+      <path fill="#241e3c" d="M0 0h290v96H0zM5 5h290v96H5z"/>
+      <path d="M3 3h284v90H3z"/>
+    </g>
+    <path id="right" fill="#6245ba" d="M0 -2h65v-7L80 0 65 9V2H0z"/>
+    <path id="down" fill="#6245ba" d="M-2 0h4v35h7L0 50l-9-15h7z"/>
+    <g id="both">
+      <use xlink:href="#right" y="-7"/>
+      <use xlink:href="#right" transform="translate(80 7) rotate(180)"/>
+    </g>
+    <g id="twinkle" fill="#ffcf54" shape-rendering="crispEdges">
+      <path d="M10 0h5v7h3v3h7v5h-7v3h-3v7h-5v-7H7v-3H0v-5h7V7h3z"/>
+    </g>
+    <style>
+      text {font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif; text-anchor:middle; fill:#241e3c}
+      .label {font-size:26px; font-weight:700}
+      .sub {font-size:21px; fill:#494172}
+      .edge {font-size:19px; font-weight:600; fill:#563ba9}
+      .light {fill:#fffaf0}
+      .left {text-anchor:start}
+    </style>
+  </defs>
+  <path fill="#faf8ff" d="M0 0h1140v864H0z"/>
+  <path fill="#241e3c" d="M0 0h1140v58H0z"/>
+  <use xlink:href="#twinkle" x="32" y="16"/>
+  <text class="label left light" x="74" y="39">Chrome 扩展</text>
+  <text class="sub light" x="931" y="37">先查分 P 缓存，已有总结直接展示</text>
+
+  <!-- Browser UI, task ownership and cache lookup -->
+  <g fill="#fff">
+    <use xlink:href="#box" x="32" y="82"/>
+    <use xlink:href="#box" x="425" y="82" fill="#e7e0ff"/>
+    <use xlink:href="#box" x="818" y="82"/>
+  </g>
+  <text class="label" x="177" y="123">B 站视频页</text>
+  <text class="sub" x="177" y="156">确认 BV 号与当前分 P</text>
+  <text class="label" x="570" y="123">ClipNotes 侧栏</text>
+  <text class="sub" x="570" y="156">字幕预览 · 总结 · 进度</text>
+  <text class="label" x="963" y="123">后台任务</text>
+  <text class="sub" x="963" y="156" style="font-size:19px">Service Worker + 离屏文档</text>
+  <use xlink:href="#both" x="335" y="130"/>
+  <use xlink:href="#both" x="728" y="130"/>
+  <use xlink:href="#down" x="950" y="190"/>
+  <use xlink:href="#down" transform="translate(975 240) rotate(180)"/>
+
+  <!-- Only an explicit summary request can start local transcription. -->
+  <g fill="#fff">
+    <use xlink:href="#box" x="32" y="247" fill="#fff0bc"/>
+    <use xlink:href="#box" x="425" y="247"/>
+    <use xlink:href="#box" x="818" y="247" fill="#e7e0ff"/>
+  </g>
+  <text class="label" x="963" y="288">本机 IndexedDB</text>
+  <text class="sub" x="963" y="321">按 BV 号和 CID 查缓存</text>
+  <text class="edge" x="767" y="287">无缓存</text>
+  <use xlink:href="#right" transform="translate(808 303) rotate(180)"/>
+  <text class="label" x="570" y="288">检查 B 站字幕</text>
+  <text class="sub" x="570" y="321">原语言字幕 · CC · 翻译轨</text>
+  <text class="edge" x="374" y="287">无字幕</text>
+  <use xlink:href="#right" transform="translate(415 303) rotate(180)"/>
+  <text class="label" x="177" y="288">Whisper Base.en</text>
+  <text class="sub" x="177" y="321">请求总结后本机转写英语</text>
+  <use xlink:href="#down" x="177" y="355"/>
+  <use xlink:href="#down" x="570" y="355"/>
+  <use xlink:href="#down" x="963" y="355"/>
+  <text class="edge left" x="196" y="386">转写结果</text>
+  <text class="edge left" x="589" y="386">可用字幕</text>
+  <text class="edge left" x="982" y="386">已有文字稿</text>
+
+  <!-- Local export is independent of the paid path. -->
+  <path fill="#241e3c" d="M32 412h1076v76H32zM37 417h1076v76H37z"/>
+  <path fill="#ccf7eb" d="M35 415h1070v70H35z"/>
+  <text class="label left" x="72" y="459">带时间戳的文字稿</text>
+  <text class="sub" x="745" y="458">保存在本机，可直接导出 TXT 或 JSON</text>
+  <use xlink:href="#down" x="177" y="500"/>
+  <text class="edge left" x="207" y="532">点击「总结视频」且扩展未缓存总结时，通过 Native Messaging v0.1 传递视频信息和完整文字稿</text>
+
+  <!-- Local host and account-backed remote inference -->
+  <g fill="#fff">
+    <use xlink:href="#box" x="32" y="557"/>
+    <use xlink:href="#box" x="425" y="557"/>
+    <use xlink:href="#box" x="818" y="557" fill="#ffdbe4"/>
+  </g>
+  <text class="label" x="177" y="598">本机 Native Host</text>
+  <text class="sub" x="177" y="631">校验请求 · 复用总结缓存</text>
+  <text class="label" x="570" y="598">DeepSeek Harness</text>
+  <text class="sub" x="570" y="631">账号认证 · 会话保存在本机</text>
+  <text class="label" x="963" y="598">deepseek-flash</text>
+  <text class="sub" x="963" y="631">云端生成总结 · 按量计费</text>
+  <text class="edge" x="374" y="591">未命中</text>
+  <use xlink:href="#both" x="335" y="618"/>
+  <use xlink:href="#both" x="728" y="606"/>
+  <use xlink:href="#down" x="177" y="665"/>
+  <text class="edge left" x="207" y="697">返回核心观点、分节总结、引用片段编号与会话 ID</text>
+
+  <!-- Resolve citations against local transcript entries, then seek the active part. -->
+  <path fill="#241e3c" d="M0 724h1140v140H0z"/>
+  <g fill="#fffaf0">
+    <use xlink:href="#box" x="32" y="746"/>
+    <use xlink:href="#box" x="425" y="746"/>
+    <use xlink:href="#box" x="818" y="746" fill="#ffda82"/>
+  </g>
+  <text class="label" x="177" y="787">扩展保存总结</text>
+  <text class="sub" x="177" y="820">写入缓存 · 请求完成通知</text>
+  <text class="label" x="570" y="787">侧栏显示引用</text>
+  <text class="sub" x="570" y="820">按片段编号查本地时间戳</text>
+  <text class="label" x="963" y="787">点击时间戳</text>
+  <text class="sub" x="963" y="820">回到原片中对应的那一句</text>
+  <path fill="#50dfba" d="M336 792h63v-7l15 9-15 9v-7h-63zM729 792h63v-7l15 9-15 9v-7h-63z"/>
+</svg>
