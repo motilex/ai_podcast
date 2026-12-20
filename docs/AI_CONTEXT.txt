@@ -1,0 +1,81 @@
+视频总结 / ClipNotes — AI 维护参考
+
+路径均相对仓库根目录。用户安装步骤见 README.md。本文记录运行行为、排障入口和验证方法。
+
+[版本与目录]
+
+正式标签 v1.2.0 的扩展名是「B 站字幕与总结」。codex/sidepanel-refresh 分支显示 ClipNotes，像素侧栏、模型预加载和短时复用尚未发布。两个 manifest 的版本均为 1.2.0。排障时核对分支、提交、加载目录和实际扩展 ID，不能只看版本号。
+
+extension/ 是 Chrome 116+ 直接加载的目录，内含 manifest.json 和 asr/vendor/，无需构建。asr-poc/ 是独立实验，不参与扩展运行。导出已有字幕不依赖 Python 或 Harness。
+同目录更新时等任务结束，关闭侧栏，在 chrome://extensions/ 点「重新加载」，再从视频页点扩展图标。换目录先停用旧副本。不同扩展 ID 的缓存相互独立，更换 ID 或更新本机程序需重新注册。
+项目框图在 docs/images/architecture.svg。素材板在 docs/pixel-board.html，侧栏实拍在 docs/images/sidebar-light.png 和 docs/images/sidebar-dark.png。
+
+[模块与数据流]
+
+extension/sidepanel.js、extension/tab.js
+  识别当前 B 站视频与分 P，展示字幕、进度和总结，提供导出、取消、清缓存和引用跳转。
+  点扩展图标即可读取可用字幕，无需开播放器字幕或刷新。悬停引用预览原文，点击跳到相应片段。
+  开发版使用 extension/pixels/，跟随系统浅深色和减少动态效果偏好。小贴士可用 Tab 和回车切换，进度刷新不应重置提示。
+
+extension/background.js、extension/offscreen.js、extension/lib/jobs.js
+  Service Worker 管理离屏文档、音轨请求规则、Native Messaging 端口与通知。离屏文档调度任务和音频解码，通过 BroadcastChannel 传递进度，侧栏从 IndexedDB 读取内容。
+  同一分 P 的任务去重。切换标签或关闭侧栏不会停止后台任务，回到原页重新打开侧栏即可看到最新进度。退出 Chrome 可能中断。百分比只代表当前阶段，总量未知时不显示百分比。
+  先保存文字稿，再请求总结。成功写入总结后请求 Chrome 通知，实际显示取决于系统权限。取消可中止转写或断开本机端口，已经发出的请求仍可能计费。失败不会自动重发。
+
+extension/lib/cache.js
+  读取前先查视频身份、权限和分 P。缓存键由 BV 号和 CID 组成，校验数据版本、时长及条目。
+  有总结直接展示，不启动转写或模型请求。只有文字稿时直接预览和导出，点击总结复用该稿。失败或取消后保留已保存的文字稿。
+  「清除当前缓存」仅移除扩展中该分 P 的文字稿、来源、视频信息、总结和会话编号。其他分 P、模型权重、Harness 缓存和会话不受影响。
+
+extension/lib/bilibili.js、extension/lib/web-tracks.js、extension/lib/subtitles.js
+  无缓存时先读 v2/dm/view，按需补查 player/wbi/v2 和 subtitle/web/view（JSON 或 Protobuf）。优先选可识别的原语言字幕，再考虑人工 CC 和翻译轨。CC 未标原语言时不能保证匹配原声。
+  清单为空时，检查当前页已加载的字幕资源，并在前台再观察 500 毫秒。页面资源必须能核对稿件和分 P。不会切换播放器设置。预览未找到字幕，随后点总结会重新检查。
+  仅 NO_SUBTITLES 且用户已请求总结才进入 ASR。登录、网络、限流或解析错误不能当成无字幕。画面中压制的字幕不能直接提取。
+  导出文件名为 BV号-P序号.txt 或 .json。TXT 记录毫秒级起止时间。JSON 含视频信息和 subtitles 数组，条目为 id、start、end、text，时间单位为秒。
+
+extension/asr/ 下的 index.js、audio.js、decode.js、worker.js（接口见 extension/asr/README.md）
+  仅支持普通视频的公开 DASH AAC 音轨。下载完整分 P，在本机解码、转写，不上传音频。长视频耗时和内存取决于时长及设备。首次从 Hugging Face 下载约 79 MB 的 Whisper Base.en 权重。
+  模型只识别英语，不自动检测语言。中文无字幕视频可能被误转成英文，即使生成中文总结也不能视为内容验证成功。已有中文字幕可直接读取。
+  当前没有仅转写按钮。转写完成自动进入总结，若失败仍可导出文字稿。
+  开发版在音轨通过校验并收到可读响应后，允许加载模型与下载、解码重叠。仅成功且空闲的模型可在同一后台页面保留最多 60 秒。区别浏览器权重缓存、内存中的模型与按分 P 保存的文字稿。
+  测速分别记录字幕查询、音轨下载与解码、冷启动或热复用、转写、总结和端到端耗时。并行阶段有重叠，不能直接累加。
+
+[本机程序与费用]
+
+macOS Google Chrome 通过 com.ai_podcast.harness 使用 Native Messaging v0.1。扩展入口为 extension/lib/harness.js，宿主入口为 harness-poc/src/native_host.py。请求校验和模型调用见 harness-poc/src/summary_contract.py、harness-poc/src/deepseek_backend.py，安装及会话同步细节见 harness-poc/README.md。
+
+安装脚本 harness-poc/install.py 需要带 compression.zstd 的 Python 3.14+ 和 /Applications 下已登录并初始化默认工作区的 DeepSeek Harness。只授权指定的 32 位扩展 ID。更新宿主后重新运行安装脚本，保留缓存和会话。排障时核对以下位置。
+  ~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.ai_podcast.harness.json
+  ~/Library/Application Support/AI Podcast/Harness/host/
+注册清单的 allowed_origins 应只含 chrome-extension://实际扩展ID/，path 指向本机启动器。启动器使用安装时的 Python。
+
+预览、导出和本机转写不调用付费模型。请求总结时，扩展发送 action=summarize、video（bvid、title、duration）和 segments（id、start、end、text）。本机程序校验输入，复用相同模型输入的已验证结果。未命中缓存才把视频信息和当前分 P 完整文字稿发送给 DeepSeek 的 deepseek-flash，按登录账号的费率和实际用量计费。
+成功响应含 core_idea、sections、session_id。引用使用 references[].segment_id 回查所提交的文字稿，时间戳以本机条目为准。有效编号不能证明总结准确，需回听原片核对专名、数字和上下文。
+
+[隐私与排障]
+
+activeTab 和 scripting 用于识别当前页、检查字幕资源和定位跳转。浏览器管理 B 站会话，扩展不直接读取或保存 Cookie。Native Messaging 请求不含 Cookie、页面 URL 或临时字幕地址。音频和临时字幕地址不写入文字稿缓存。
+ASR 会话规则 122 仅为扩展自身发往 bilivideo.com 及其子域的 HTTPS GET 音轨请求设置 B 站来源。模型权重单独下载，执行代码随扩展分发。
+本机记录和总结缓存在 ~/Library/Application Support/AI Podcast/Harness/runs/，包含完整输入和回复的会话在 ~/.dsh/sessions/。问题报告和提交中应移除私有字幕、会话、账单、凭据和临时链接。
+
+提示无权访问时，在同一浏览器登录 B 站，重新点扩展图标和「重新检查」。无需复制 Cookie。
+B 站补充字幕后仍显示旧稿时，先导出备份，再清除当前分 P 缓存并重新检查。这会同时移除该分 P 在扩展中保存的总结。
+含提示词和完整文字稿的序列化输入超过 205,000 字节会停止发送，不截断，仍可导出。
+等待总结超过 10 分钟或端口中断时，先核对 Harness 会话，避免重复提交。桌面端未显示已验证的会话时，完全退出桌面版后可按 harness-poc/README.md 执行 --sync，再重新打开。
+
+[验证命令]
+
+在仓库根目录运行。离线测试需要 Node.js 22+ 与支持 compression.zstd 的 Python，不发送付费请求。
+  node --test
+  python3 -B harness-poc/test_native.py
+
+以下命令需要联网。命令行导出仅处理公开可读的原语言 AI 字幕，不复用浏览器登录会话，写入 exports/，不覆盖同名文件。verify.mjs 逐条核对 JSON、同名 TXT 和 B 站原始字幕。
+  node scripts/export.mjs "https://www.bilibili.com/video/BV1A4iXBGEnM/"
+  node scripts/verify.mjs exports/BV1A4iXBGEnM-P1.json
+
+Chrome 149+ 真实英文转写冒烟测试使用独立配置加载 extension/，默认样本是约 65 秒的英文演讲 BV1U441197iJ 的 P28。若样本有变，先核对字幕和分 P。测试在付费请求前阻断本机通信，验证取消下载、转写进度、缓存恢复及导出，结束后删除测试配置和导出文件。ASR smoke stopped before Harness 表示按预期停止。
+  node scripts/chrome-smoke.mjs --real-asr
+
+模拟测试使用移除了本机通信权限的独立副本，--mock-asr 同时模拟转写，用于验证取消和关侧栏后恢复进度。模拟结果不能证明真实转写或模型内容正确。
+  node scripts/chrome-smoke.mjs "https://www.bilibili.com/video/BV1A4iXBGEnM/" --mock-summary
+  node scripts/chrome-smoke.mjs --mock-asr
