@@ -1,8 +1,11 @@
-# B 站字幕与总结
+# ClipNotes
 
-在 Chrome 侧边栏读取 Bilibili 视频已有的字幕，导出带时间戳的文字稿，或用 DeepSeek Harness 生成分节总结。读到想核对的观点时，点击引用时间，播放器就会跳到对应的那句原话。
+在 Chrome 侧边栏阅读 Bilibili 视频字幕，导出带时间戳的文字稿，或用 DeepSeek Harness 生成中文分节总结。点击总结里的引用时间，即可跳到原片核对上下文。
 
-**[v1.2.0](https://github.com/motilex/ai_podcast/tree/v1.2.0)** 新增本地英文转写、后台任务和分 P 缓存。扩展优先读取 B 站已有的字幕。没有独立字幕的英文视频也能生成带时间戳的文字稿和总结。处理时可以关闭侧边栏，稍后回到同一分 P 查看进度或结果。
+> [!NOTE]
+> **ClipNotes 是本地开发版的新名称，新界面尚未发布。** 已发布的 [v1.2.0](https://github.com/motilex/ai_podcast/tree/v1.2.0) 仍显示「B 站字幕与总结」。两者的清单版本号均为 `1.2.0`，请通过扩展名称和加载目录区分。
+
+扩展优先读取 B 站已有的字幕，包括可用的翻译字幕。没有独立字幕时，可在本机用 Whisper 转写英文音频。处理期间可以关闭侧边栏，稍后回到同一分 P 查看进度或缓存结果。
 
 | 想做什么 | 需要准备什么 |
 | --- | --- |
@@ -11,22 +14,30 @@
 | 生成总结，点击引用回看原片 | 另需 macOS、DeepSeek Harness 桌面版和支持 `compression.zstd` 的 Python 3.14 及以上版本 |
 
 > [!IMPORTANT]
-> **预览已有字幕和导出文字稿不会调用模型。** 转写在本机完成，音频不会上传。点击「总结视频」后，如果扩展和 Harness 都没有缓存的总结，Harness 会把视频信息和当前分 P 的完整文字稿发送给 DeepSeek，可能产生费用。
+> **预览已有字幕和导出文字稿不会调用付费模型。** Whisper 在本机转写，音频不会上传。点击「总结视频」后，如果扩展和 Harness 都没有可复用的总结，Harness 会将视频标题、BV 号、时长和当前分 P 的完整文字稿发送给 DeepSeek 的 `deepseek-flash`。费用按登录账号的费率和实际用量计算。
 
-## 安装或升级到 v1.2.0
+## 安装扩展
 
-1. 登录有仓库访问权限的 GitHub 账号，[下载 v1.2.0 源码包](https://github.com/motilex/ai_podcast/archive/refs/tags/v1.2.0.zip)并解压到长期保留的目录。使用 Git 的用户也可以直接使用对应版本的工作目录。
+1. 登录有仓库访问权限的 GitHub 账号，[下载正式版 v1.2.0 源码包](https://github.com/motilex/ai_podcast/archive/refs/tags/v1.2.0.zip)并解压到长期保留的目录。如果已有目标版本的 Git 工作目录或 ClipNotes 本地源码，可跳过下载。
 2. 在 Chrome 地址栏打开 `chrome://extensions/`，开启「开发者模式」。
-3. 点击「加载已解压的扩展程序」，选择完整的 [`extension/`](./extension/) 目录。确认扩展卡片显示「B 站字幕与总结」和版本 **1.2.0**。该目录直接包含 [`manifest.json`](./extension/manifest.json) 和 [本地转写模块](./extension/asr/README.md)，请保留其中的 `asr/vendor/` 运行库。运行 Whisper 无需安装 Python 或配置 `asr-poc/`。
+3. 点击「加载已解压的扩展程序」，选择源码中的 [`extension/`](./extension/) 目录。核对扩展卡片上的名称。正式版显示「B 站字幕与总结」，本地开发版显示「ClipNotes」。
 
-### 从旧版或测试版切换
+所选目录应直接包含 [`manifest.json`](./extension/manifest.json) 和[本地转写模块](./extension/asr/README.md)，请保留其中的 `asr/vendor/` 运行库。运行 Whisper 无需安装 Python 或配置 `asr-poc/`。
 
-- 如果 Chrome 加载的目录已经更新，在扩展卡片上点击「重新加载」并核对版本号。
-- 如果之前加载的是测试目录，请按上面的步骤加载正式目录，停用旧副本以免点错。扩展 ID 改变后，新副本有独立的缓存，使用总结功能前需按下文重新授权 Harness。
+### 重新加载或切换版本
+
+- **原目录更新**时，等后台任务结束，关闭侧边栏，在 `chrome://extensions/` 的原扩展卡片上点击「重新加载」。回到视频页，再点工具栏图标。此次界面更新保留了缓存格式，扩展 ID 不变时可继续使用原有缓存和 Harness 授权。
+- **换目录**时，先停用旧副本，再加载目标目录，只保留一个副本启用。扩展 ID 改变后，新副本有独立的缓存，使用总结功能前需按下文重新授权 Harness。
+
+### 侧边栏使用技巧（仅限未发布的 ClipNotes）
+
+- 侧边栏跟随系统切换浅色和深色。启用系统的「减少动态效果」后，装饰动画和过渡会关闭，任务阶段及已知的进度百分比仍然可见。
+- 小贴士随字幕、转写和总结状态更新。点击「换一条」，或用 Tab 选中它再按回车，即可手动切换。进度刷新不会重置当前提示。
+- 生成总结后，可在「核心观点」旁查看章节和引用数量。点击「查看总结」可直接回到已有结果，不会再次请求模型。
 
 ## 导出已有字幕
 
-1. 打开[示例访谈](https://www.bilibili.com/video/BV1A4iXBGEnM/)或其他普通视频。选好分 P，点击工具栏中的「B 站字幕与总结」。无需先打开播放器字幕或刷新页面。
+1. 打开[示例访谈](https://www.bilibili.com/video/BV1A4iXBGEnM/)或其他普通视频。选好分 P，点击工具栏中的扩展图标。无需先打开播放器字幕或刷新页面。
 2. 在侧边栏核对标题、分 P、字幕来源和首条字幕，点击「导出 TXT」或「导出 JSON」。
 
 文件按 `BV号-P序号` 命名。以[多分 P 视频的第 2 集](https://www.bilibili.com/video/BV1qW4y1a7fU/?p=2)为例，导出文件为 `BV1qW4y1a7fU-P2.txt` 或 `BV1qW4y1a7fU-P2.json`。
@@ -39,7 +50,7 @@
 以下步骤适用于 macOS 上的 Google Chrome。
 
 1. 将 DeepSeek Harness 安装到 `/Applications`，登录桌面版并初始化默认工作区。确认 `python3` 提供 `compression.zstd` 模块。
-2. 在 `chrome://extensions/` 找到「B 站字幕与总结」，复制它的 32 位扩展 ID。
+2. 在 `chrome://extensions/` 找到当前启用的扩展（ClipNotes 或正式版「B 站字幕与总结」），复制它的 32 位扩展 ID。
 3. 在仓库根目录运行以下命令，将示例中的 32 个 `a` 替换为刚才复制的 ID。
 
    ```sh
@@ -74,15 +85,15 @@
 | B 站后来补充了字幕 | 若仍显示旧文字稿，可先导出备份，点击「清除当前缓存」后再点「重新检查」。这也会清除该分 P 在扩展中保存的总结。 |
 | 提示需要登录或无权读取页面 | 在同一浏览器登录 B 站，重新点击扩展图标，再点「重新检查」。无需复制 Cookie。 |
 | 找不到本机 Harness 或扩展未获授权 | 核对桌面应用的安装位置和扩展 ID，重新运行安装命令。字幕导出仍可使用。 |
-| 字幕过长或总结超时 | 超出单次输入上限时，程序会提示并停止发送，仍可导出文字稿。超时后先检查 Harness 会话，避免重复提交。 |
+| 字幕过长或总结超时 | 本机程序会检查含提示词和文字稿的序列化输入。超过 205,000 字节时会停止发送，不会截断，仍可导出文字稿。超时后先检查 Harness 会话，避免重复提交。 |
 | 总结中有疑问 | 自动字幕可能识别错专名或数字。点击对应引用回听原片，核对上下文。 |
 
 ## 数据与权限
 
-- 通过 `activeTab` 和 `scripting` 识别当前页、核对已加载的资源并跳转。浏览器在请求 B 站 API 时管理会话。扩展不读取或保存 Cookie、临时字幕地址或完整音频。
+- 通过 `activeTab` 和 `scripting` 识别当前页、核对已加载的资源并跳转。浏览器在请求 B 站 API 时管理会话。扩展不直接读取或保存 Cookie。临时字幕地址和完整音频仅用于处理，不写入扩展的文字稿缓存。
 - [离屏文档](https://developer.chrome.com/docs/extensions/reference/api/offscreen)调度任务，提供 Web Worker 和音频解码环境。Service Worker 接入本机端口和系统通知。ASR 会话规则 122 仅对扩展自身发往 bilivideo.com 及其子域的 HTTPS GET 音轨请求设置 B 站来源，模型权重从 Hugging Face 获取，执行代码随扩展分发。
 - `sidePanel` 用于展示字幕和总结。`nativeMessaging` 用于把标题、BV 号、时长和字幕条目交给本机程序。请求中不含页面 URL、Cookie 或临时字幕地址。
-- 本机程序会缓存总结，Harness 会保存会话。相同输入可复用已有结果。分享问题报告前，请移除私人字幕、会话、账单和凭据。
+- 本机程序将运行记录与总结缓存在 `~/Library/Application Support/AI Podcast/Harness/runs/`。Harness 在 `~/.dsh/sessions/` 保存包含完整输入和回复的会话。清除扩展缓存不会删除这些文件。分享问题报告前，请移除私人字幕、会话、账单和凭据。
 
 ## 开发与验证
 
