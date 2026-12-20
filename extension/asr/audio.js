@@ -52,7 +52,9 @@ async function readAudio(response, signal, report) {
   return new Blob(blocks, { type: 'audio/mp4' });
 }
 
-export async function downloadAudio({ bvid, cid }, signal, report) {
+// Resolve and validate the public part before starting a potentially large
+// model load. Once the CDN accepts the stream, the caller can do both in parallel.
+export async function openAudio({ bvid, cid }, signal, report) {
   report('downloading', 0, '正在获取 B 站音轨信息');
   const view = await metadata('web-interface/view', { bvid }, signal);
   const part = view.pages?.find(p => p.cid === cid);
@@ -90,9 +92,13 @@ export async function downloadAudio({ bvid, cid }, signal, report) {
       await response.body?.cancel();
       continue;
     }
-    const audio = await readAudio(response, signal, report);
-    report('downloading', 1, '独立音轨下载完成');
-    return { audio, duration };
+    return { response, duration };
   }
   throw Error('无法下载音轨（' + [...failures].join('、') + '），请检查音频域名权限和后台 Referer 规则。');
+}
+
+export async function downloadAudio({ response, duration }, signal, report) {
+  const audio = await readAudio(response, signal, report);
+  report('downloading', 1, '独立音轨下载完成');
+  return { audio, duration };
 }

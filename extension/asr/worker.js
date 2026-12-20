@@ -94,7 +94,8 @@ async function transcribe(recognize, samples) {
   return toSegments(windows, total / rate);
 }
 
-// One worker per job. Terminating it also interrupts model fetches and WASM inference.
+// The owner lends this worker to one job at a time. Only the model survives a
+// successful request. All PCM, windows and timestamps are local to transcribe().
 let recognize;
 self.onmessage = async ({ data }) => {
   try {
@@ -103,7 +104,6 @@ self.onmessage = async ({ data }) => {
       postMessage({ ready: true });
     } else {
       const segments = await transcribe(recognize, data.samples);
-      await recognize.dispose();
       postMessage({ segments });
     }
   } catch (error) {

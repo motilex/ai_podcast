@@ -20,7 +20,7 @@ const { source, language, segments } = await task;
 ```
 
 - 用当前分 P 的 `bvid` 和 `cid` 查询并核对公开 DASH AAC 音轨。无需播放、捕获标签页或读取字幕，不携带登录凭据。暂不支持受限视频或其他编码。
-- 进度依次为 `downloading`、`loading_model`、`decoding`、`transcribing`、`completed`。每阶段的 `progress` 为 0～1，下载总量未知时为 `null`。
+- 进度包含 `downloading`、`decoding`、`loading_model`、`transcribing`、`completed`。每阶段的 `progress` 为 0～1，下载总量未知时为 `null`。本地开发版在下载和解码期间优先报告音频进度。音频就绪后再报告模型的当前进度，已就绪或复用时直接报告 1。
 - 成功返回 `{ source: 'whisper', language: 'en', segments: [{ id, start, end, text }] }`。ID 从 1 开始，时间为相对当前分 P 开头的秒数。取消抛出 `AbortError`，其他错误读取 `error.message`。插件方保管任务状态和文字稿缓存。
 
 ## 插件方需要合并的配置
@@ -78,6 +78,8 @@ await chrome.declarativeNetRequest.updateSessionRules({
 
 `vendor/` 随扩展分发 [Transformers.js 3.8.1](https://registry.npmjs.org/@huggingface/transformers/-/transformers-3.8.1.tgz) 中的浏览器版 JS、ONNX Runtime Web 引导脚本和 WASM。首次加载从 Hugging Face 下载固定版本的 [Whisper Base.en Q8](https://huggingface.co/Xenova/whisper-base.en/tree/95bf40a508535962c6483ead40270b2e32267508)，含配置约 79 MB。后续任务通过扩展的 Cache Storage 复用模型。缓存不可用、被清理或更换扩展 ID 时可能需要重新下载。
 
-整条压缩音轨下载后，按 MP4 分片边界分批解码为 16 kHz 单声道，PCM 全部就绪后转交独立 Worker。沿用 PoC 的安静点切分、短结果重试和时间戳校正。音频仅用于本地计算，不上传、不加入模型缓存。结束或取消时中止请求并终止 Worker。正在执行的单个 Web Audio 解码操作会在该分片完成后响应取消。
+整条压缩音轨下载后，按 MP4 分片边界分批解码为 16 kHz 单声道，PCM 全部就绪后转交独立 Worker。沿用 PoC 的安静点切分、短结果重试和时间戳校正。音频仅用于本地计算，不上传、不加入模型缓存。正在执行的单个 Web Audio 解码操作会在该分片完成后响应取消。
+
+**本地开发版（未发布）** 在公开音轨校验通过且 CDN 返回可读响应后，并行准备音频和模型。每个任务独占一个 Worker。成功后，同一离屏文档最多保留一个空闲 Worker，60 秒内可复用已初始化的模型。关闭离屏文档也会释放它。失败或取消时直接终止对应 Worker 并中止请求。已发布的 v1.2.0 依次下载音轨、加载模型、解码和识别，每次任务结束即终止 Worker。
 
 在 macOS、Chrome 159 临时 MV3 离屏文档中，以真实音轨前 6 个分片作为测试输入（测试端限制为 30.08 秒），返回 13 条英文字幕，五个进度阶段均通过。另在禁止访问模型站点、已预置模型缓存的情况下，完整下载和解码该访谈，在第一个识别窗口后取消。下载中取消和识别中取消均返回 `AbortError`。未重新执行全片识别。
