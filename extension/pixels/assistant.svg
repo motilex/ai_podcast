@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="60" viewBox="0 0 32 30" shape-rendering="crispEdges">
+  <title>戴耳机的像素小助手</title>
+  <!-- Antenna and star -->
+  <path fill="#241e3c" d="M10 0h3v1h1v1h1v2h-1v1h-1v2h-2V6h-1V5H9V4H8V2h1V1h1z"/>
+  <path fill="#f38845" d="M10 1h3v1h1v2h-2v1h-2V4H9V2h1z"/>
+  <path fill="#ffcf54" d="M10 1h3v2h-1v1H9V2h1zM27 3h1v2h2v1h-2v2h-1V6h-2V5h2z"/>
+  <path fill="#fff" d="M10 2h1v1h-1z"/>
+  <!-- Boots, body, raised hand -->
+  <path fill="#241e3c" d="M6 19h17v1h1v6h-2v1h-1v3h-6v-2h-3v2H6v-4H4v-1H3v-4h1v-1h2zM22 21v-3h2v-2h2v-2h1v-1h2v2h2v4h-1v2h-2v1h-3v2h-3z"/>
+  <path fill="#7354d8" d="M7 27h4v2H7zM16 27h4v2h-4zM21 21h2v-2h2v-2h1v4h-2v2h-3zM5 21h3v4H5z"/>
+  <path fill="#a690ff" d="M4 22h2v2H4zM7 27h3v1H7zM16 27h3v1h-3z"/>
+  <path fill="#168479" d="M8 20h13v5h-1v1h-2v1h-8v-1H8zM26 17h4v2h-1v1h-3z"/>
+  <path fill="#50dfba" d="M9 21h11v4h-2v1h-8v-1H9zM26 16h2v-2h1v2h1v2h-1v1h-3z"/>
+  <path fill="#241e3c" d="M12 22h5v3h-5z"/>
+  <path fill="#ffcf54" d="M13 23h3v1h-3z"/>
+  <!-- Mint helmet and lilac headphones -->
+  <path fill="#241e3c" d="M8 6h12v1h2v1h2v2h1v2h1v6h-1v1h-2v1h-2v1H7v-1H5v-1H3v-1H2v-6h1v-2h1V8h2V7h2z"/>
+  <path fill="#168479" d="M8 7h12v1h2v1h1v9h-2v1h-2v1H9v-1H6V9h1V8h1z"/>
+  <path fill="#50dfba" d="M8 7h11v1h2v1h1v8h-2v1h-1v1H9v-1H6V9h1V8h1z"/>
+  <path fill="#fffaf0" d="M8 7h9v1H8v1H7v2H6V9h1V8h1zM18 8h1v1h-1z"/>
+  <path fill="#241e3c" d="M9 10h11v1h1v1h1v4h-1v1h-1v1H9v-1H8v-1H7v-4h1v-1h1zM5 11h1v8H5zM23 11h1v8h-1z"/>
+  <path fill="#494172" d="M9 11h4v1h-3v1H9v1H8v-2h1z"/>
+  <path fill="#7354d8" d="M3 12h2v6H3zM24 12h1v6h-1z"/>
+  <path fill="#a690ff" d="M3 12h2v4H3zM24 12h1v4h-1z"/>
+  <path fill="#dcd4ff" d="M3 12h1v2H3zM24 12h1v1h-1z"/>
+  <!-- Eyes, cheeks and smile -->
+  <path fill="#50dfba" d="M10 12h2v3h-2zM17 12h2v3h-2zM13 15h1v1h1v-1h1v1h-1v1h-1v-1h-1z"/>
+  <path fill="#fff" d="M10 12h1v1h-1zM17 12h1v1h-1zM26 16h1v1h-1z"/>
+  <path fill="#ff829f" d="M9 15h2v1H9zM18 15h2v1h-2z"/>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="22" viewBox="0 0 60 11" shape-rendering="crispEdges">
+  <title>ClipNotes</title>
+  <g fill="#241e3c" fill-rule="evenodd">
+    <path d="M2 0h4v1h1v2H5V2H2v5h3V6h2v2H6v1H2V8H1V7H0V2h1V1h1z"/>
+    <path d="M8 0h3v7h1v2h-2V8H9V2H8zM13 0h2v2h-2zM13 3h2v6h-2z"/>
+    <path d="M16 3h5v1h1v4h-1v1h-3v2h-2zM18 5v2h2V5z"/>
+    <path d="M24 0h2v1h1v1h1v1h1v1h1V0h2v9h-2V8h-1V7h-1V6h-1V5h-1v4h-2z"/>
+    <path d="M34 3h4v1h1v4h-1v1h-4V8h-1V4h1zM35 5v2h2V5z"/>
+    <path d="M41 1h2v2h2v2h-2v2h2v2h-3V8h-1V5h-1V3h1z"/>
+    <path d="M47 3h4v1h1v3h-4v1h4v1h-5V8h-1V4h1zM48 5v1h2V5z"/>
+    <path d="M54 3h5v2h-4v1h4v1h1v1h-1v1h-6V8h4V7h-3V6h-1V4h1z"/>
+  </g>
+</svg>

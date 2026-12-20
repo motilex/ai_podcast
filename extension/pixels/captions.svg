@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28" viewBox="0 0 18 14" shape-rendering="crispEdges">
+  <title>字幕</title>
+  <path fill="#241e3c" d="M2 0h14v1h1v1h1v8h-1v1h-1v1H8v1H6v1H3v-2H2v-1H1v-1H0V2h1V1h1z"/>
+  <path fill="#168479" d="M2 1h14v1h1v8h-1v1H7v1H5v1H4v-2H2v-1H1V2h1z"/>
+  <path fill="#50dfba" d="M2 1h13v1h1v7h-1v1H6v1H5v1H4v-2H2V9H1V2h1z"/>
+  <path fill="#fffaf0" d="M2 1h12v1H2v4H1V2h1z"/>
+  <path fill="#241e3c" d="M4 3h4v2H5v2h3v2H4V8H3V4h1zM11 3h4v2h-3v2h3v2h-4V8h-1V4h1z"/>
+</svg>

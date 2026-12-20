@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClipNotes · 像素素材板</title>
+  <link rel="stylesheet" href="../extension/pixels/meter.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      color: #241e3c;
+      background: #fffaf0;
+      font: 16px/1.5 system-ui, sans-serif;
+      margin: 0 auto;
+      max-width: 1120px;
+      padding: 36px 40px;
+    }
+    main, .row, .labels, .meter, header, .scale { display: flex; align-items: center; }
+    header, .labels, .meter { justify-content: space-between; gap: 8px; }
+    header { flex-wrap: wrap; margin-bottom: 28px; }
+    h1, h2, p, figure { margin: 0; }
+    h1 { font-size: 23px; }
+    h2 { font-size: 19px; }
+    img { display: block; image-rendering: pixelated; }
+    .word { width: 240px; }
+    .row { gap: 20px; }
+    header p, .tag, .swatches, small { font: 600 14px/20px ui-monospace, monospace; }
+    header p { padding: 7px 13px; background: #ffcf54; border: 2px solid; box-shadow: 3px 3px #241e3c; }
+    main { gap: 22px; align-items: stretch; flex-wrap: wrap; }
+    figure, .meter { flex: 1 1 260px; background: #fff; border: 2px solid; box-shadow: 4px 4px #241e3c; }
+    .stage {
+      display: grid;
+      height: 240px;
+      place-items: center;
+      background-image: linear-gradient(#241e3c0d 1px, transparent 1px),
+                        linear-gradient(90deg, #241e3c0d 1px, transparent 1px);
+      background-size: var(--step) var(--step);
+      background-position: center;
+    }
+    .stage img { width: calc(var(--step) * var(--units)); }
+    .labels { padding: 14px 16px; }
+    .tag { background: #dcd4ff; padding: 3px 6px; }
+    .scale { gap: 19px; padding: 0 18px; background: #241e3c; color: #fffaf0; height: 84px; }
+    .scale small { color: #dcd4ff; }
+    .meter { flex-basis: 100%; gap: 24px; padding: 18px; flex-wrap: wrap; }
+    .meter > div { flex: 1 1 350px; }
+    .meter strong { font: bold 22px/1 ui-monospace, monospace; }
+    .meter small { color: #494172; }
+    .palette { margin-top: 30px; }
+    .swatches { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; margin-top: 13px; }
+    .swatches span { text-align: center; font-size: 12px; }
+    .swatches span::before {
+      content: ""; display: block; height: 42px; background: var(--c);
+      margin-bottom: 5px; border: 2px solid #241e3c;
+    }
+    @media (max-width: 920px) {
+      .swatches { grid-template-columns: repeat(6, 1fr); }
+    }
+    @media (max-width: 560px) {
+      body { padding: 24px 16px; }
+      .swatches { grid-template-columns: repeat(3, 1fr); }
+      .row { flex-wrap: wrap; gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="row">
+      <img class="word" src="../extension/pixels/wordmark.svg" alt="ClipNotes">
+      <h1>像素素材板</h1>
+    </div>
+    <p>04 ASSETS / 12 COLORS</p>
+  </header>
+  <main>
+    <figure>
+      <figcaption class="labels"><h2>01　视频播放框</h2><span class="tag">24 × 20</span></figcaption>
+      <div class="stage" style="--step:8px; --units:24">
+        <img src="../extension/pixels/player.svg" alt="紫色播放器与金色播放键">
+      </div>
+      <div class="scale"><img src="../extension/pixels/player.svg" alt=""><small>player.svg<br>48 × 40 px</small></div>
+    </figure>
+    <figure>
+      <figcaption class="labels"><h2>02　字幕气泡</h2><span class="tag">18 × 14</span></figcaption>
+      <div class="stage" style="--step:10px; --units:18">
+        <img src="../extension/pixels/captions.svg" alt="薄荷绿的 CC 字幕气泡">
+      </div>
+      <div class="scale"><img src="../extension/pixels/captions.svg" alt=""><small>captions.svg<br>36 × 28 px</small></div>
+    </figure>
+    <figure>
+      <figcaption class="labels"><h2>03　像素小助手</h2><span class="tag">32 × 30</span></figcaption>
+      <div class="stage" style="--step:6px; --units:32">
+        <img src="../extension/pixels/assistant.svg" alt="戴紫色耳机、举手打招呼的小机器人">
+      </div>
+      <div class="scale"><img src="../extension/pixels/assistant.svg" alt=""><small>assistant.svg<br>64 × 60 px</small></div>
+    </figure>
+    <section class="meter">
+      <h2>04　分段进度条</h2>
+      <div>
+        <progress class="pixel-meter" value="0.45" max="1" aria-label="进度展示"></progress>
+      </div>
+      <strong>45%</strong><small>20 CELLS<br>meter.css</small>
+    </section>
+  </main>
+  <section class="palette">
+    <h2>素材色板</h2>
+    <div class="swatches">
+      <span style="--c:#241e3c">#241E3C</span><span style="--c:#494172">#494172</span>
+      <span style="--c:#7354d8">#7354D8</span><span style="--c:#a690ff">#A690FF</span>
+      <span style="--c:#dcd4ff">#DCD4FF</span><span style="--c:#168479">#168479</span>
+      <span style="--c:#50dfba">#50DFBA</span><span style="--c:#ffcf54">#FFCF54</span>
+      <span style="--c:#f38845">#F38845</span><span style="--c:#ff829f">#FF829F</span>
+      <span style="--c:#fffaf0">#FFFAF0</span><span style="--c:#fff">#FFFFFF</span>
+    </div>
+  </section>
+</body>
+</html>

@@ -1,0 +1,34 @@
+/* Chrome paints the real <progress> value under one fixed, twenty-cell mask.
+   Fractional cells remain accurate. A missing value means unknown progress. */
+.pixel-meter {
+  display: block;
+  width: 100%;
+  height: 20px;
+  box-sizing: border-box;
+  appearance: none;
+  padding: 2px;
+  border: 2px solid #241e3c;
+  background: #241e3c;
+}
+.pixel-meter::-webkit-progress-bar {
+  background: #494172;
+  mask: repeating-linear-gradient(to right, #000 0 calc(5% - 2px), transparent 0 5%);
+}
+.pixel-meter::-webkit-progress-value {
+  background: linear-gradient(#fffaf0 0 2px, #50dfba 2px calc(100% - 3px), #168479 0);
+}
+.pixel-meter:indeterminate::-webkit-progress-bar {
+  background: repeating-linear-gradient(120deg, #a690ff 0 8px, #494172 8px 16px);
+}
+@media (prefers-color-scheme: dark) {
+  .pixel-meter { border-color: #a690ff; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pixel-meter:indeterminate { animation: pulse-meter 1.6s steps(4) infinite alternate; }
+}
+@keyframes pulse-meter { to { border-color: #7354d8; } }
+@media (forced-colors: active) {
+  .pixel-meter { appearance: auto; padding: 0; border: none; }
+  .pixel-meter::-webkit-progress-bar { mask: none; }
+  .pixel-meter:indeterminate { animation: none; }
+}
