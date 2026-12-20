@@ -28,7 +28,7 @@ const tips = {
   start: ['打开多集视频时，先选好分 P。侧栏会跟着当前分 P 更新。',
     '无需手动开启字幕，插件会自动查找可用字幕，包括翻译字幕。'],
   ready: ['只想读文字稿？导出 TXT 或 JSON 不会调用总结模型。', exportTip, cacheTip],
-  absent: ['本地转写仅支持英文原声。首次使用需下载约 79 MB 的语音模型。', backgroundTip],
+  absent: ['首次转写需下载约 79 MB 的英文模型。语音识别在本机完成。', backgroundTip],
   working: [backgroundTip, '回到原视频的同一分 P，重新打开侧栏即可查看进度。'],
   summary: ['点击时间戳跳到原片，鼠标悬停在引用上可以查看对应原文。', cacheTip, exportTip],
 };
@@ -74,7 +74,8 @@ function showRecord(snapshot, record) {
   snapshot.video = { ...snapshot.context.video, language, subtitles: segments };
   const label = sourceNames[source];
   status.className = 'ready';
-  status.textContent = `${segments.length} 条 · ${label} · ${language}`;
+  const languageLabel = source === 'whisper' ? 'en（仅支持英文）' : language;
+  status.textContent = `${segments.length} 条 · ${label} · ${languageLabel}`;
   const first = segments[0];
   preview.querySelector('time').textContent = `${timestamp(first.start)} – ${timestamp(first.end)}`;
   preview.querySelector('blockquote').textContent = first.text;
@@ -108,8 +109,8 @@ function showTranscriptStatus(stage) {
   const asr = ['starting_asr', 'downloading', 'loading_model', 'decoding', 'transcribing', 'transcribed'].includes(stage);
   status.className = asr ? 'asr' : '';
   let text = '当前分 P 暂无可导出的文字稿。';
-  if (asr) text = '本地转写 · 英文音频';
-  else if (stage === 'absent') text = 'B 站未提供当前分 P 的独立字幕。点击「总结视频」将在本机转写英文音频。';
+  if (asr) text = '本地转写 · 仅支持英文原声';
+  else if (stage === 'absent') text = 'B 站未提供当前分 P 的独立字幕。仅英文原声适合本地转写。中文等其他语言会被误识别，请勿提交总结。';
   else if (stage === 'cleared') text = '已清除当前分 P 的本地缓存。可重新检查字幕或总结视频。';
   else if (['checking', 'subtitles', 'saving_transcript'].includes(stage)) text = labels[stage] + '…';
   if (status.textContent !== text) status.textContent = text;

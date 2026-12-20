@@ -147,10 +147,23 @@ async function checkPanel() {
   assert.equal(brand, 'ClipNotes');
   assert.equal(await panel("document.querySelector('h1').textContent.trim()"), brand);
   assert.equal(await panel("document.title"), brand);
+  assert.deepEqual(await panel(`Promise.all([...document.images].map(async img => {
+    await img.decode();
+    return [img.getAttribute('src'), img.alt, img.naturalWidth, img.naturalHeight];
+  }))`), [
+    ['pixels/player.svg', '', 48, 40], ['pixels/captions.svg', '', 36, 28],
+    ['pixels/assistant.svg', '', 64, 60],
+  ]);
+  assert.ok(await panel("getComputedStyle(document.querySelector('h1 span')).maskImage.includes('wordmark.svg')"));
   const tip = await panel("document.querySelector('#tip-text').innerText");
   assert.ok(tip);
-  await click('#next-tip');
+  await panel("document.querySelector('#next-tip').focus()");
+  const key = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 };
+  await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...key }, ui);
+  await call('Input.dispatchKeyEvent', { type: 'char', ...key, text: '\r', unmodifiedText: '\r' }, ui);
+  await call('Input.dispatchKeyEvent', { type: 'keyUp', ...key }, ui);
   assert.notEqual(await panel("document.querySelector('#tip-text').innerText"), tip);
+  assert.ok(await panel("document.activeElement.matches('#next-tip:focus-visible')"));
   assert.ok(await panel("document.querySelector('#note').innerText.includes('费用') && !document.querySelector('#note').hidden"));
 
   const colors = [];
@@ -165,7 +178,7 @@ async function checkPanel() {
     assert.ok(await panel('document.documentElement.scrollWidth <= innerWidth'));
   }
   assert.notEqual(colors[0], colors[1]);
-  console.log('ClipNotes: name, tips, cost notice, system themes and reduced motion passed');
+  console.log('ClipNotes: name, pixel assets, keyboard tips, cost notice, system themes and reduced motion passed');
 }
 
 // Close the real sidebar, activate a different tab, then return to the video.
@@ -198,6 +211,7 @@ async function checkAsr(tab, pageId, worker) {
   const chosenTip = await panel("document.querySelector('#tip-text').textContent");
   await task('asrTest.progress()');
   await waitStatus('45%');
+  assert.ok(await panel("document.querySelector('progress.pixel-meter').value === 0.45"));
   assert.equal(await panel("document.querySelector('#tip-text').textContent"), chosenTip);
   await click('#cancel');
   await waitStatus('任务已取消');
@@ -356,6 +370,7 @@ try {
   if (mockSummary) await checkPanel();
   if (referenceDir === '--no-subtitles' || mockAsr || realAsr) {
     assert.match(status, /未提供当前分 P 的独立字幕/);
+    assert.match(status, /仅英文原声/);
     assert.equal(await panel("document.querySelectorAll('footer button:disabled').length"), 2);
     assert.equal(await panel("document.querySelector('#summarize').disabled"), false);
     assert.deepEqual(await readdir(downloads), []);

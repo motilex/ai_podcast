@@ -4,25 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ClipNotes</title>
+  <link rel="stylesheet" href="pixels/meter.css">
   <link rel="stylesheet" href="sidepanel.css">
   <script type="module" src="sidepanel.js"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <path id="spark" d="M10 4c.9 6 2 7.1 8 8-6 .9-7.1 2-8 8-.9-6-2-7.1-8-8 6-.9 7.1-2 8-8ZM19 2v5m-2.5-2.5h5"/>
-      <path id="download" d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>
+      <path id="spark" d="M4 1h2v3h1v1h3v2H7v1H6v3H4V8H3V7H0V5h3V4h1zM9 0h1v1h1v1h-1v1H9V2H8V1h1z"/>
+      <path id="download" d="M5 0h2v5h2V4h2v2H9v1H8v1H7v1H5V8H4V7H3V6H1V4h2v1h2zM1 9h2v1h6V9h2v3H1z"/>
     </defs>
   </svg>
   <header>
-    <h1>
-      <svg class="brand" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 10v4m4-8v12m4-15v18m4-14v10m4-7v4"/>
-      </svg>
-      <span lang="en" translate="no">ClipNotes</span>
+    <h1 aria-label="ClipNotes" lang="en" translate="no">
+      <img src="pixels/player.svg" width="48" height="40" alt="">
+      <span>ClipNotes</span>
     </h1>
     <button id="retry" disabled>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1h4v1h1v1h1V1h2v5H7V4h1V3H4v1H3v1H1V3h1V2h2zM0 6h5v2H4v1h4V8h1V7h2v2h-1v1H8v1H4v-1H3V9H2v2H0z"/></svg>
       重新检查
     </button>
   </header>
@@ -33,7 +32,7 @@
           <span id="page"></span>
           <span id="bvid"></span>
           <span class="duration">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path fill-rule="evenodd" d="M3 0h6v1h2v2h1v6h-1v2H9v1H3v-1H1V9H0V3h1V1h2zM3 2v1H2v6h1v1h6V9h1V3H9V2zM5 3h1v3h2v1H5z"/></svg>
             <time id="duration"></time>
           </span>
         </div>
@@ -41,15 +40,8 @@
         <div id="part"></div>
       </section>
       <div class="source-line">
+        <img src="pixels/captions.svg" width="36" height="28" alt="">
         <p id="status" role="status" aria-live="polite">正在识别当前视频…</p>
-        <svg class="signal" viewBox="0 0 102 30" aria-hidden="true">
-          <linearGradient id="spectrum">
-            <stop stop-color="var(--accent)"/>
-            <stop offset=".5" stop-color="var(--blue)"/>
-            <stop offset="1" stop-color="var(--violet)"/>
-          </linearGradient>
-          <path stroke="url(#spectrum)" d="M3 14v2m4-6v10m4-13v16m4-12v8m4-6v4m4-8v12m4-16v20m4-14v8m4-6v4m4-8v12m4-15v18m4-21v24m4-16v8m4-7v6m4-8v10m4-14v18m4-15v12m4-8v4m4-6v8m4-11v14m4-19v24m4-20v16m4-12v8m4-6v4m4-3v2"/>
-        </svg>
       </div>
       <details id="preview" hidden open>
         <summary>原文预览 <time></time></summary>
@@ -58,16 +50,16 @@
     </div>
     <footer>
       <button id="json" disabled>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#download"/></svg>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><use href="#download"/></svg>
         导出 JSON
       </button>
       <button id="txt" disabled>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#download"/></svg>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><use href="#download"/></svg>
         导出 TXT
       </button>
     </footer>
     <button id="summarize" disabled>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#spark"/></svg>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><use href="#spark"/></svg>
       <span>总结视频</span>
     </button>
     <p id="note" hidden>优先读取缓存。生成新总结会将文字稿发送给 DeepSeek，可能产生费用。</p>
@@ -76,28 +68,26 @@
         <p id="summary-status"><span role="status" id="stage"></span><span id="percent" aria-hidden="true"></span></p>
         <button id="cancel" hidden>取消任务</button>
       </div>
-      <progress id="progress" max="1" aria-label="当前阶段进度" hidden></progress>
+      <progress id="progress" class="pixel-meter" max="1" aria-label="当前阶段进度" hidden></progress>
       <p id="detail"></p>
     </section>
     <aside id="tips" aria-labelledby="tip-label">
-      <div class="tip-line">
-        <h2 id="tip-label">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 17c0-3-4-3.6-4-8a7 7 0 0 1 14 0c0 4.4-4 5-4 8Z M10 21h4M10 9l2 2 2-2m-2 2v6"/>
-          </svg>
-          小贴士
-        </h2>
-        <button id="next-tip" type="button" aria-controls="tip-text">
-          换一条
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-        </button>
+      <img src="pixels/assistant.svg" width="64" height="60" alt="">
+      <div class="speech">
+        <div class="tip-line">
+          <h2 id="tip-label">小贴士</h2>
+          <button id="next-tip" type="button" aria-controls="tip-text">
+            换一条
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 2h2v1h1v1h1v1h1v2H5v1H4v1H3v1H1V8h1V7h1V5H2V4H1zM6 2h2v1h1v1h1v1h1v2h-1v1H9v1H8v1H6V8h1V7h1V5H7V4H6z"/></svg>
+          </button>
+        </div>
+        <p id="tip-text" aria-live="polite" aria-atomic="true"></p>
       </div>
-      <p id="tip-text" aria-live="polite" aria-atomic="true"></p>
     </aside>
     <section id="summary" aria-label="视频总结" hidden>
       <div class="idea">
         <div class="idea-line">
-          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#spark"/></svg>核心观点</h2>
+          <h2><svg viewBox="0 0 12 12" aria-hidden="true"><use href="#spark"/></svg>核心观点</h2>
           <span id="summary-meta"></span>
         </div>
         <p id="core-idea"></p>
@@ -106,7 +96,7 @@
     </section>
     <div id="cache" hidden>
       <span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v13H4zm4 18h8m-4-5v5m-4-12 3 3 5-5"/></svg>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M0 5h2v1h1v1h1v1h1V7h1V6h1V5h1V4h1V3h1V2h2v3h-1v1h-1v1H9v1H8v1H7v1H6v1H3v-1H2V9H1V8H0z"/></svg>
         已缓存到本机
       </span>
       <button id="clear" title="清除当前分 P 的扩展本地文字稿、总结和会话编号">清除当前缓存</button>
